@@ -91,7 +91,7 @@ export function useUpdateWatcher() {
            */
           if (!announced.current.has(res.latest.version)) {
             announced.current.add(res.latest.version);
-            st.toast('info', `发现新版本 v${res.latest.version}`, '点左下角提示可直接前往更新');
+            st.toast('info', `发现新版本 v${res.latest.version}`, '点左下角提示即可更新');
           }
           return;
         }

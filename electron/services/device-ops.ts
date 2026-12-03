@@ -9,6 +9,7 @@ import {
   newId,
   fileSize,
   adbPath,
+  adbEnv,
   scrcpyPath,
   spawnBinary,
 } from './adb';
@@ -208,7 +209,7 @@ export async function grabScreenFrame(
  */
 function execOutBinary(serial: string, args: string[]): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    const child = spawn(adbPath(), ['-s', serial, ...args], { windowsHide: true });
+    const child = spawn(adbPath(), ['-s', serial, ...args], { windowsHide: true, env: adbEnv() });
     const chunks: Buffer[] = [];
     const errs: Buffer[] = [];
 

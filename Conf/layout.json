@@ -29,7 +29,9 @@
       "monkey",
       "apk",
       "file",
-      "logcat"
+      "logcat",
+      "perf",
+      "inspector"
     ]
   }
 }

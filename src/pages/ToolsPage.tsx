@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Card,
   Button,
@@ -31,9 +31,22 @@ import type {
   LogcatExportOptions,
   LogcatExportResult,
   LogcatExportDirInfo,
+  DeviceDirListing,
+  DeviceFileEntry,
+  PerfSample,
 } from '@shared/types';
+import { selectorFor, type UiDump, type UiNode } from '@shared/ui-dump';
 
-type Tab = 'screenshot' | 'record' | 'resolution' | 'monkey' | 'apk' | 'file' | 'logcat';
+type Tab =
+  | 'screenshot'
+  | 'record'
+  | 'resolution'
+  | 'monkey'
+  | 'apk'
+  | 'file'
+  | 'logcat'
+  | 'perf'
+  | 'inspector';
 
 /**
  * 「常用工具」页各标签的名称表。
@@ -48,8 +61,10 @@ const TAB_DEFS: Record<Tab, string> = {
   resolution: '分辨率',
   monkey: 'Monkey 测试',
   apk: '安装安装包',
-  file: '文件传输',
+  file: '文件管理',
   logcat: 'Logcat 导出',
+  perf: '性能监控',
+  inspector: 'UI 检查器',
 };
 
 /** 三种安装方式的说明（界面提示 + 让用户明白数据会不会被清） */
@@ -130,6 +145,8 @@ export default function ToolsPage() {
           {tab === 'apk' && <ApkPanel />}
           {tab === 'file' && <FilePanel />}
           {tab === 'logcat' && <LogcatExportPanel />}
+          {tab === 'perf' && <PerfPanel />}
+          {tab === 'inspector' && <InspectorPanel />}
         </>
       )}
     </>
@@ -1600,198 +1617,332 @@ function SigningPanel({ busy }: { busy: boolean }) {
 function FilePanel() {
   const current = useCurrentDevice();
   const toast = useApp((s) => s.toast);
-  const [mode, setMode] = useState<'push' | 'pull'>('push');
-
-  /* push */
-  const [localPaths, setLocalPaths] = useState<string[]>([]);
-  const [remoteDir, setRemoteDir] = useState('/sdcard/Download');
-  const [pushBusy, setPushBusy] = useState(false);
-
-  /* pull */
-  const [remotePaths, setRemotePaths] = useState('');
-  const [localDir, setLocalDir] = useState('');
-  const [pullBusy, setPullBusy] = useState(false);
-
-  const [result, setResult] = useState('');
-
-  const pickFiles = async () => {
-    const files = await call<string[]>(() => window.adbApi.pickFiles(true), { silent: true });
-    if (files?.length) {
-      setLocalPaths((p) => Array.from(new Set([...p, ...files])));
-      setResult('');
-    }
-  };
-
-  const pickDir = async () => {
-    const dir = await call<string | null>(() => window.adbApi.pickDir(), { silent: true });
-    if (dir) setLocalDir(dir);
-  };
-
-  const doPush = async () => {
-    if (!current) return toast('warn', '请先连接设备');
-    if (localPaths.length === 0) return toast('warn', '请先选择要推送的文件');
-    setPushBusy(true);
-    setResult('');
-    try {
-      const r = await call<any>(() => window.adbApi.pushFiles(current.serial, localPaths, remoteDir), {
-        silent: true,
-      });
-      setResult(r.message);
-      toast('success', r.message);
-      setLocalPaths([]);
-    } catch (e) {
-      const msg = (e as Error).message;
-      setResult(`失败：${msg}`);
-      toast('error', '推送失败', msg);
-    } finally {
-      setPushBusy(false);
-    }
-  };
-
-  const doPull = async () => {
-    if (!current) return toast('warn', '请先连接设备');
-    const paths = remotePaths
-      .split(/\r?\n/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-    if (paths.length === 0) return toast('warn', '请输入设备上的文件路径');
-    if (!localDir) return toast('warn', '请选择保存目录');
-
-    setPullBusy(true);
-    setResult('');
-    try {
-      const r = await call<any>(() => window.adbApi.pullFiles(current.serial, paths, localDir), {
-        silent: true,
-      });
-      setResult(r.message);
-      toast('success', r.message);
-    } catch (e) {
-      const msg = (e as Error).message;
-      setResult(`失败：${msg}`);
-      toast('error', '拉取失败', msg);
-    } finally {
-      setPullBusy(false);
-    }
-  };
-
   const open = usePanelOpen('tools', 'file');
+
+  const HOME = '/storage/emulated/0';
+  const [path, setPath] = useState(`${HOME}/Download`);
+  const [pathInput, setPathInput] = useState(`${HOME}/Download`);
+  const [listing, setListing] = useState<DeviceDirListing | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [sel, setSel] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  /* 新建 / 重命名：共用一个输入框，靠 editing 区分 */
+  const [editing, setEditing] = useState<'none' | 'mkdir' | 'rename'>('none');
+  const [editName, setEditName] = useState('');
+  /* 删除的二次确认（不弹模态框，按钮就地变成「确认删除 N 项」） */
+  const [confirmDel, setConfirmDel] = useState(false);
+
+  const load = useCallback(
+    async (target: string) => {
+      if (!current) return;
+      setLoading(true);
+      setConfirmDel(false);
+      try {
+        const r = await call<DeviceDirListing>(() => window.adbApi.devfsList(current.serial, target), {
+          silent: true,
+        });
+        setListing(r);
+        setPath(r.path);
+        setPathInput(r.path);
+        setSel([]);
+      } catch (e) {
+        toast('error', '打不开目录', (e as Error).message);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [current, toast],
+  );
+
+  /* 首次进入 / 换设备自动列一次；换设备时回到默认目录 */
+  useEffect(() => {
+    if (!current) {
+      setListing(null);
+      return;
+    }
+    void load(path);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current?.serial]);
+
+  const selPaths = () => sel.map((n) => joinPath(path, n));
+
+  const toggle = (name: string) =>
+    setSel((prev) => (prev.includes(name) ? prev.filter((x) => x !== name) : [...prev, name]));
+
+  const enter = (e: DeviceFileEntry) => {
+    if (!e.isDir) return;
+    void load(joinPath(path, e.name));
+  };
+
+  const doUpload = async () => {
+    if (!current) return;
+    const files = await call<string[]>(() => window.adbApi.pickFiles(true), { silent: true });
+    if (!files?.length) return;
+    setBusy(true);
+    try {
+      const r = await call<{ message: string }>(
+        () => window.adbApi.pushFiles(current.serial, files, path),
+        { silent: true },
+      );
+      toast('success', r.message);
+      await load(path);
+    } catch (e) {
+      toast('error', '上传失败', (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const doDownload = async () => {
+    if (!current || !sel.length) return;
+    const dir = await call<string | null>(() => window.adbApi.pickDir(), { silent: true });
+    if (!dir) return;
+    setBusy(true);
+    try {
+      const r = await call<{ message: string }>(
+        () => window.adbApi.pullFiles(current.serial, selPaths(), dir),
+        { silent: true },
+      );
+      toast('success', r.message);
+    } catch (e) {
+      toast('error', '下载失败', (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const doMkdir = async () => {
+    if (!current) return;
+    const name = editName.trim();
+    if (!name) return toast('warn', '请输入文件夹名');
+    setBusy(true);
+    try {
+      await call(() => window.adbApi.devfsMkdir(current.serial, joinPath(path, name)), {
+        silent: true,
+      });
+      setEditing('none');
+      setEditName('');
+      await load(path);
+    } catch (e) {
+      toast('error', '新建失败', (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const doRename = async () => {
+    if (!current || sel.length !== 1) return;
+    const name = editName.trim();
+    if (!name) return toast('warn', '请输入新名字');
+    setBusy(true);
+    try {
+      await call(
+        () => window.adbApi.devfsRename(current.serial, joinPath(path, sel[0]), joinPath(path, name)),
+        { silent: true },
+      );
+      setEditing('none');
+      setEditName('');
+      await load(path);
+    } catch (e) {
+      toast('error', '重命名失败', (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const doDelete = async () => {
+    if (!current || !sel.length) return;
+    setBusy(true);
+    try {
+      const r = await call<{ deleted: number; failures: string[] }>(
+        () => window.adbApi.devfsDelete(current.serial, selPaths()),
+        { silent: true },
+      );
+      if (r.failures.length) toast('warn', `删除 ${r.deleted} 项，${r.failures.length} 项失败`, r.failures[0]);
+      else toast('success', `已删除 ${r.deleted} 项`);
+      setConfirmDel(false);
+      await load(path);
+    } catch (e) {
+      toast('error', '删除失败', (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const up = () => listing?.parent && void load(listing.parent);
+  const selEntry = listing?.entries.find((e) => e.name === sel[0]);
 
   return (
     <Card
       collapsible
       defaultOpen={open}
-      title="文件传输"
-      subtitle="在电脑与设备之间双向传输文件"
-      extra={
-        <Segmented
-          value={mode}
-          onChange={setMode}
-          options={[
-            { value: 'push', label: '推送到设备' },
-            { value: 'pull', label: '从设备拉取' },
-          ]}
-        />
-      }
+      title="文件管理"
+      subtitle="浏览设备文件，与电脑双向传输"
     >
-      {mode === 'push' ? (
-        <div className="col">
-          <Field label="本地文件" hint={`已选 ${localPaths.length} 个`}>
-            <div className="row">
-              <Button variant="default" onClick={pickFiles}>
-                选择文件…
-              </Button>
-              {localPaths.length > 0 && (
-                <Button variant="ghost" size="sm" onClick={() => setLocalPaths([])}>
-                  清空
-                </Button>
-              )}
-            </div>
-          </Field>
+      <div className="col">
+        {/* 路径栏：可编辑 + 上级 + 快捷入口 */}
+        <div className="row">
+          <Button variant="default" onClick={up} disabled={!listing?.parent || loading}>
+            上级
+          </Button>
+          <Input
+            className="mono"
+            value={pathInput}
+            onChange={(e) => setPathInput(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && void load(pathInput)}
+            style={{ flex: 1 }}
+          />
+          <Button variant="default" onClick={() => void load(pathInput)} loading={loading} style={{ flex: 'none' }}>
+            打开
+          </Button>
+        </div>
 
-          {localPaths.length > 0 && (
-            <div className="file-list">
-              {localPaths.map((p) => (
-                <div key={p} className="file-item">
-                  <span className="file-name" title={p}>
-                    {fileName(p)}
-                  </span>
-                  <button
-                    className="file-remove"
-                    onClick={() => setLocalPaths((l) => l.filter((x) => x !== p))}
-                    title="移除"
-                  >
-                    ×
-                  </button>
-                </div>
-              ))}
+        <div className="row row-wrap" style={{ gap: 6 }}>
+          {[
+            { label: '内部存储', p: HOME },
+            { label: 'Download', p: `${HOME}/Download` },
+            { label: 'DCIM', p: `${HOME}/DCIM` },
+            { label: 'Pictures', p: `${HOME}/Pictures` },
+            { label: 'Android/data', p: `${HOME}/Android/data` },
+          ].map((q) => (
+            <button key={q.p} className={`chip ${path === q.p ? 'on' : ''}`} onClick={() => void load(q.p)}>
+              {q.label}
+            </button>
+          ))}
+        </div>
+
+        {/* 列表 */}
+        <div className="devfs-list">
+          {listing && listing.entries.length > 0 && (
+            <div className="devfs-head">
+              <span style={{ width: 15, flex: 'none' }} />
+              <span style={{ flex: 1 }}>名称</span>
+              <span style={{ width: 76, textAlign: 'right' }}>大小</span>
+              <span style={{ width: 84, textAlign: 'right' }}>修改时间</span>
             </div>
           )}
-
-          <Field label="设备目标目录">
-            <Input
-              value={remoteDir}
-              onChange={(e) => setRemoteDir(e.target.value)}
-              placeholder="/sdcard/Download"
-            />
-          </Field>
-
-          <div className="row">
-            <Button
-              variant="primary"
-              onClick={doPush}
-              loading={pushBusy}
-              disabled={!current || localPaths.length === 0}
-            >
-              推送到设备
-            </Button>
-          </div>
-
-          <Notice tone="accent">
-            目标目录不存在时会自动创建。大文件传输可能耗时较长，期间请保持设备连接。
-          </Notice>
-        </div>
-      ) : (
-        <div className="col">
-          <Field label="设备上的文件路径" hint="每行一个，支持目录">
-            <textarea
-              className="textarea mono"
-              rows={4}
-              spellCheck={false}
-              placeholder={'/sdcard/DCIM/Camera/IMG_0001.jpg\n/sdcard/Download/'}
-              value={remotePaths}
-              onChange={(e) => setRemotePaths(e.target.value)}
-            />
-          </Field>
-
-          <Field label="保存到电脑">
-            <div className="row">
-              <Input readOnly value={localDir} placeholder="尚未选择目录" onClick={pickDir} style={{ cursor: 'pointer' }} />
-              <Button variant="default" onClick={pickDir} style={{ flex: 'none' }}>
-                浏览…
-              </Button>
+          {loading && !listing ? (
+            <div className="text-dim" style={{ padding: 16 }}>正在读取…</div>
+          ) : !listing || listing.entries.length === 0 ? (
+            <div className="text-dim" style={{ padding: 16 }}>
+              {current ? '这个目录是空的' : '请先连接设备'}
             </div>
-          </Field>
+          ) : (
+            listing.entries.map((e) => {
+              const on = sel.includes(e.name);
+              return (
+                <div
+                  key={e.name}
+                  className={`devfs-row${e.isDir ? ' is-dir' : ''}${on ? ' is-sel' : ''}`}
+                  onClick={() => toggle(e.name)}
+                  onDoubleClick={() => enter(e)}
+                  title={e.linkTarget ? `${e.name} → ${e.linkTarget}` : e.name}
+                >
+                  <span className="devfs-ico" aria-hidden>
+                    {e.isDir ? (
+                      <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+                        <path d="M1.5 4.2c0-.6.5-1.1 1.1-1.1h3.1l1.3 1.5h6.4c.6 0 1.1.5 1.1 1.1v5.9c0 .6-.5 1.1-1.1 1.1H2.6c-.6 0-1.1-.5-1.1-1.1V4.2Z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+                      </svg>
+                    ) : (
+                      <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+                        <path d="M3.5 2.5h6l3 3v8h-9v-11Z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+                        <path d="M9.5 2.5v3h3" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+                      </svg>
+                    )}
+                  </span>
+                  <span className="devfs-name">{e.name}</span>
+                  {e.isLink && <span className="devfs-tag">链接</span>}
+                  <span className="devfs-size mono">{e.isDir ? '—' : formatBytes(e.size)}</span>
+                  <span className="devfs-time mono">{e.mtime.slice(5)}</span>
+                </div>
+              );
+            })
+          )}
+        </div>
 
+        {/* 新建 / 重命名的就地输入 */}
+        {editing !== 'none' && (
           <div className="row">
+            <Input
+              autoFocus
+              placeholder={editing === 'mkdir' ? '新文件夹名' : '新名字'}
+              value={editName}
+              onChange={(e) => setEditName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') editing === 'mkdir' ? void doMkdir() : void doRename();
+                if (e.key === 'Escape') setEditing('none');
+              }}
+              style={{ flex: 1 }}
+            />
             <Button
               variant="primary"
-              onClick={doPull}
-              loading={pullBusy}
-              disabled={!current || !remotePaths.trim() || !localDir}
+              onClick={() => (editing === 'mkdir' ? void doMkdir() : void doRename())}
+              loading={busy}
+              style={{ flex: 'none' }}
             >
-              拉取到电脑
+              {editing === 'mkdir' ? '创建' : '重命名'}
+            </Button>
+            <Button variant="ghost" onClick={() => setEditing('none')} style={{ flex: 'none' }}>
+              取消
             </Button>
           </div>
-        </div>
-      )}
+        )}
 
-      {result && (
-        <div className="output-block" style={{ marginTop: 14, maxHeight: 160 }}>
-          {result}
+        {/* 操作栏 */}
+        <div className="row row-wrap">
+          <Button variant="default" onClick={doUpload} loading={busy} disabled={!current}>
+            上传到当前目录
+          </Button>
+          <Button
+            variant="default"
+            onClick={doDownload}
+            disabled={!current || sel.length === 0 || busy}
+          >
+            下载选中{sel.length > 1 ? `（${sel.length}）` : ''}
+          </Button>
+          <Button
+            variant="default"
+            onClick={() => {
+              setEditing('mkdir');
+              setEditName('');
+            }}
+            disabled={!current || editing === 'mkdir'}
+          >
+            新建文件夹
+          </Button>
+          <Button
+            variant="default"
+            onClick={() => {
+              if (!selEntry) return;
+              setEditing('rename');
+              setEditName(selEntry.name);
+            }}
+            disabled={sel.length !== 1 || editing === 'rename'}
+          >
+            重命名
+          </Button>
+          <Button
+            variant={confirmDel ? 'danger' : 'default'}
+            onClick={() => (confirmDel ? void doDelete() : setConfirmDel(true))}
+            disabled={!current || sel.length === 0 || busy}
+          >
+            {confirmDel ? `确认删除 ${sel.length} 项` : '删除'}
+          </Button>
+          <span className="spacer" />
+          <span className="text-dim">
+            {listing ? `${listing.entries.length} 项` : ''}
+            {sel.length > 0 && ` · 选中 ${sel.length}`}
+          </span>
         </div>
-      )}
+      </div>
     </Card>
   );
+}
+
+/** 拼接设备路径（/ 结尾时不再补斜杠） */
+function joinPath(dir: string, name: string): string {
+  return dir.endsWith('/') ? `${dir}${name}` : `${dir}/${name}`;
 }
 
 /* ================================================================== */
@@ -2106,4 +2257,446 @@ function LogcatExportPanel() {
 
 function justOpen(path: string) {
   void window.adbApi.openPath(path);
+}
+
+/* ================================================================== */
+/* 性能监控（v1.1.29）                                                 */
+/* ================================================================== */
+
+/**
+ * 一条指标的折线。
+ *
+ * 没有引图表库：只需要「最近 N 拍的走势 + 当前值」，用一条 polyline 就够，
+ * 引一个几万行的库反而要跟主题变量、窗口缩放、虚拟化打架。
+ * null 的点直接断线（差分型指标第一拍是 null），不做插值 —— 插值会让人以为
+ * 那段时间有数据。
+ */
+function Spark({
+  values,
+  color,
+  max,
+  unit,
+  format,
+}: {
+  values: (number | null)[];
+  color: string;
+  max?: number;
+  unit: string;
+  format?: (v: number) => string;
+}) {
+  const W = 240;
+  const H = 46;
+  const nums = values.filter((v): v is number => v != null && Number.isFinite(v));
+  const top = max ?? Math.max(1, ...nums);
+  const n = Math.max(values.length, 2);
+  const x = (i: number) => (i / (n - 1)) * W;
+  const y = (v: number) => H - (Math.min(v, top) / top) * (H - 4) - 2;
+
+  /* 连续非空段各画一条线：断点就该断开 */
+  const segs: string[] = [];
+  let cur: string[] = [];
+  values.forEach((v, i) => {
+    if (v == null || !Number.isFinite(v)) {
+      if (cur.length > 1) segs.push(cur.join(' '));
+      cur = [];
+      return;
+    }
+    cur.push(`${cur.length ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`);
+  });
+  if (cur.length > 1) segs.push(cur.join(' '));
+
+  const last = nums.length ? nums[nums.length - 1] : null;
+
+  return (
+    <div className="spark">
+      <div className="spark-top">
+        <span className="spark-v" style={{ color: last == null ? 'var(--text-tertiary)' : color }}>
+          {last == null ? '—' : (format ? format(last) : last.toFixed(1))}
+          {last != null && <em>{unit}</em>}
+        </span>
+      </div>
+      <svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
+        <line x1="0" y1={H - 1} x2={W} y2={H - 1} stroke="var(--border)" strokeWidth="1" />
+        {segs.map((d, i) => (
+          <path key={i} d={d} fill="none" stroke={color} strokeWidth="1.6" strokeLinejoin="round" />
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+const PERF_MAX = 120;
+
+function PerfPanel() {
+  const current = useCurrentDevice();
+  const toast = useApp((s) => s.toast);
+  const open = usePanelOpen('tools', 'perf');
+
+  const [apps, setApps] = useState<AppInfo[]>([]);
+  const [pkg, setPkg] = useState('');
+  const [intervalMs, setIntervalMs] = useState(1000);
+  const [running, setRunning] = useState(false);
+  const [samples, setSamples] = useState<PerfSample[]>([]);
+  const [error, setError] = useState('');
+  const timer = useRef<number | undefined>(undefined);
+  /* 正在采样时不要再叠一次请求（1s 一拍，慢设备上单拍可能超过 1s） */
+  const inFlight = useRef(false);
+
+  useEffect(() => {
+    void (async () => {
+      const r = await window.adbApi.listApps(undefined, false);
+      if (r.ok && r.data) setApps(r.data as AppInfo[]);
+    })();
+  }, []);
+
+  useEffect(() => {
+    if (!running) return;
+    let alive = true;
+
+    const tick = async () => {
+      if (inFlight.current) return;
+      inFlight.current = true;
+      try {
+        const s = await window.adbApi.perfSample(current?.serial, pkg || undefined);
+        if (!alive) return;
+        const res = s as { ok: boolean; data?: PerfSample; error?: string };
+        if (res.ok && res.data) {
+          setError('');
+          setSamples((prev) => [...prev, res.data as PerfSample].slice(-PERF_MAX));
+        } else if (res.error) {
+          setError(res.error);
+        }
+      } catch (e) {
+        if (alive) setError((e as Error).message);
+      } finally {
+        inFlight.current = false;
+      }
+    };
+
+    void tick();
+    timer.current = window.setInterval(tick, intervalMs);
+    return () => {
+      alive = false;
+      if (timer.current) window.clearInterval(timer.current);
+      timer.current = undefined;
+    };
+  }, [running, intervalMs, pkg, current?.serial]);
+
+  const start = async () => {
+    if (!current) return toast('warn', '请先连接设备');
+    await window.adbApi.perfReset(current.serial);
+    setSamples([]);
+    setError('');
+    setRunning(true);
+  };
+
+  const stop = () => setRunning(false);
+
+  const copyCsv = async () => {
+    if (!samples.length) return toast('warn', '还没有采样数据');
+    const head = 'time,cpu,appCpu,memMB,fps,jankPct,tempC,battery,rxKBs,txKBs';
+    const body = samples.map((s) =>
+      [
+        new Date(s.ts).toLocaleTimeString('zh-CN', { hour12: false }),
+        s.cpu?.toFixed(1) ?? '',
+        s.appCpu?.toFixed(1) ?? '',
+        s.memMB?.toFixed(1) ?? '',
+        s.fps?.toFixed(1) ?? '',
+        s.jankPct?.toFixed(1) ?? '',
+        s.tempC?.toFixed(1) ?? '',
+        s.battery ?? '',
+        s.rxKBs?.toFixed(1) ?? '',
+        s.txKBs?.toFixed(1) ?? '',
+      ].join(','),
+    );
+    await window.adbApi.clipboardWrite([head, ...body].join('\n'));
+    toast('success', `已复制 ${samples.length} 条采样到剪贴板`, '可直接粘进 Excel');
+  };
+
+  const last = samples[samples.length - 1];
+  const avg = (pick: (s: PerfSample) => number | null) => {
+    const nums = samples.map(pick).filter((v): v is number => v != null);
+    return nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : null;
+  };
+
+  return (
+    <Card
+      collapsible
+      defaultOpen={open}
+      title="性能监控"
+      subtitle="按固定节奏采样 CPU / 内存 / 帧率 / 温度 / 流量"
+      extra={
+        <div className="row" style={{ gap: 8 }}>
+          <Segmented
+            value={String(intervalMs)}
+            onChange={(v) => setIntervalMs(Number(v))}
+            options={[
+              { value: '1000', label: '1s' },
+              { value: '2000', label: '2s' },
+              { value: '5000', label: '5s' },
+            ]}
+          />
+          <Button variant={running ? 'default' : 'primary'} onClick={running ? stop : start}>
+            {running ? '停止' : '开始采样'}
+          </Button>
+        </div>
+      }
+    >
+      <div className="col">
+        <div className="row">
+          <Field label="目标应用" hint="选了才能看到应用 CPU / 内存 / 帧率">
+            <Select
+              value={pkg}
+              onChange={(e) => setPkg(e.target.value)}
+              options={[
+                { value: '', label: '只看整机' },
+                ...apps.map((a) => ({ value: a.packageName, label: a.label || a.packageName })),
+              ]}
+            />
+          </Field>
+          <div style={{ flex: 'none', alignSelf: 'flex-end', paddingBottom: 2 }}>
+            <Button variant="ghost" onClick={copyCsv} disabled={!samples.length}>
+              复制 CSV（{samples.length}）
+            </Button>
+          </div>
+        </div>
+
+        {error && <Notice tone="warn">{error}</Notice>}
+
+        <div className="perf-grid">
+          <div className="perf-card">
+            <div className="perf-label">CPU{pkg ? ' · 应用' : ' · 整机'}</div>
+            <Spark
+              values={samples.map((s) => (pkg ? s.appCpu : s.cpu))}
+              color="var(--accent)"
+              max={100}
+              unit="%"
+            />
+            <div className="perf-sub">
+              整机 {last?.cpu?.toFixed(1) ?? '—'}% · 均值 {avg((s) => s.cpu)?.toFixed(1) ?? '—'}%
+            </div>
+          </div>
+
+          <div className="perf-card">
+            <div className="perf-label">{last?.memKind === 'pss' ? 'PSS 内存' : '可用内存'}</div>
+            <Spark
+              values={samples.map((s) => s.memMB)}
+              color="#2f9e6f"
+              unit="MB"
+              format={(v) => v.toFixed(0)}
+            />
+            <div className="perf-sub">
+              均值 {avg((s) => s.memMB)?.toFixed(0) ?? '—'} MB · 电池 {last?.battery ?? '—'}%
+            </div>
+          </div>
+
+          <div className="perf-card">
+            <div className="perf-label">帧率</div>
+            <Spark values={samples.map((s) => s.fps)} color="#c98a00" max={120} unit="fps" />
+            <div className="perf-sub">
+              掉帧率 {last?.jankPct?.toFixed(1) ?? '—'}% · 均值 {avg((s) => s.fps)?.toFixed(1) ?? '—'}
+            </div>
+          </div>
+
+          <div className="perf-card">
+            <div className="perf-label">温度</div>
+            <Spark values={samples.map((s) => s.tempC)} color="#d24b45" max={60} unit="℃" />
+            <div className="perf-sub">
+              网络 ↓{last?.rxKBs?.toFixed(0) ?? '—'} / ↑{last?.txKBs?.toFixed(0) ?? '—'} KB/s
+            </div>
+          </div>
+        </div>
+
+        <p className="text-dim">
+          {pkg
+            ? '帧率来自 gfxinfo 的累计计数差分，应用没在绘制时会停在 0。'
+            : '不选目标应用时只采整机 CPU、可用内存、温度与流量。'}
+        </p>
+      </div>
+    </Card>
+  );
+}
+
+/* ================================================================== */
+/* UI 检查器（v1.1.29）                                                */
+/* ================================================================== */
+
+/**
+ * 控件树 + 截图叠加。
+ *
+ * 用法：抓取一次 → 左侧截图上看控件框，右侧点节点看属性 → 复制定位代码。
+ * 与「自动连点器」的关系：连点器记的是 0~1 比例坐标，换分辨率就错位；
+ * 这里给出的 resourceId / text 定位才是跨设备稳定的写法，可以直接贴进脚本。
+ */
+function InspectorPanel() {
+  const current = useCurrentDevice();
+  const toast = useApp((s) => s.toast);
+  const open = usePanelOpen('tools', 'inspector');
+
+  const [dump, setDump] = useState<(UiDump & { at: number; compressed: boolean }) | null>(null);
+  const [shot, setShot] = useState<{ dataUrl: string; width: number; height: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [selId, setSelId] = useState<number | null>(null);
+  /* 只显示有内容/可点击的节点，否则满屏 android.view.View 没法看 */
+  const [onlyKey, setOnlyKey] = useState(true);
+
+  const sel = dump?.nodes.find((n) => n.id === selId) ?? null;
+
+  const capture = async () => {
+    if (!current) return toast('warn', '请先连接设备');
+    setBusy(true);
+    try {
+      const d = await call<UiDump & { at: number; compressed: boolean }>(
+        () => window.adbApi.dumpUi(current.serial),
+        { silent: true },
+      );
+      setDump(d);
+      // 别默认选 root（覆盖全屏，高亮框看不出效果）：优先带文字/描述的可点击节点
+      const first =
+        d.nodes.find((n) => (n.text || n.desc) && n.bounds.w > 0) ??
+        d.nodes.find((n) => n.resourceId && n.bounds.w > 0 && n.bounds.w < d.width) ??
+        d.nodes[0] ??
+        null;
+      setSelId(first ? first.id : null);
+      const p = await call<{ dataUrl: string; width: number; height: number }>(
+        () => window.adbApi.clickerPreview(current.serial),
+        { silent: true },
+      );
+      setShot(p);
+      if (d.compressed) toast('warn', '界面在动，已用 compressed 模式抓取');
+    } catch (e) {
+      toast('error', '抓取失败', (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const copySelector = async (n: UiNode) => {
+    const { code, stable } = selectorFor(n);
+    await window.adbApi.clipboardWrite(code);
+    toast(stable ? 'success' : 'warn', '已复制定位代码', stable ? code : `${code}（坐标定位，换设备会失效）`);
+  };
+
+  const shown = dump?.nodes.filter((n) => !onlyKey || n.resourceId || n.text || n.desc || n.clickable) ?? [];
+
+  return (
+    <Card
+      collapsible
+      defaultOpen={open}
+      title="UI 检查器"
+      subtitle="抓取当前界面的控件树，复制定位代码"
+      extra={
+        <div className="row" style={{ gap: 8 }}>
+          <label className="auto-scroll" title="只列出有文字/id 或可点击的控件">
+            <input type="checkbox" checked={onlyKey} onChange={(e) => setOnlyKey(e.target.checked)} />
+            只看关键控件
+          </label>
+          <Button variant="primary" onClick={capture} loading={busy} disabled={!current}>
+            抓取
+          </Button>
+        </div>
+      }
+    >
+      {!dump ? (
+        <div className="col">
+          <p className="text-dim">
+            点「抓取」读取当前界面的控件树。界面在播放动画/视频时可能抓不到，切到静态页再试。
+          </p>
+        </div>
+      ) : (
+        <div className="insp-grid">
+          {/* 左：截图 + 高亮框 */}
+          <div className="insp-view">
+            {shot ? (
+              <div className="insp-shot">
+                <img src={shot.dataUrl} alt="设备截图" />
+                {sel && dump.width > 0 && (
+                  <div
+                    className="insp-box"
+                    style={{
+                      left: `${(sel.bounds.x / dump.width) * 100}%`,
+                      top: `${(sel.bounds.y / dump.height) * 100}%`,
+                      width: `${(sel.bounds.w / dump.width) * 100}%`,
+                      height: `${(sel.bounds.h / dump.height) * 100}%`,
+                    }}
+                  />
+                )}
+              </div>
+            ) : (
+              <div className="text-dim">截图不可用（控件树仍可查看）</div>
+            )}
+            <div className="text-dim" style={{ fontSize: 11.5 }}>
+              {dump.width}×{dump.height} · {dump.nodes.length} 个控件
+              {dump.compressed ? ' · compressed' : ''}
+            </div>
+          </div>
+
+          {/* 右：树 + 属性 */}
+          <div className="insp-side">
+            <div className="insp-tree">
+              {shown.length === 0 ? (
+                <div className="text-dim" style={{ padding: 12 }}>没有关键控件，可取消勾选看全部</div>
+              ) : (
+                shown.map((n) => (
+                  <button
+                    key={n.id}
+                    className={`insp-row${n.id === selId ? ' is-sel' : ''}${n.clickable ? ' is-click' : ''}`}
+                    style={{ paddingLeft: 8 + n.depth * 10 }}
+                    onClick={() => setSelId(n.id)}
+                  >
+                    <span className="insp-cls">{n.cls.replace(/^\w+\./, '')}</span>
+                    <span className="insp-label">{n.text || n.desc || n.resourceId || ''}</span>
+                  </button>
+                ))
+              )}
+            </div>
+
+            {sel && (
+              <div className="insp-props">
+                <div className="kv-list insp-kv">
+                  <div className="kv">
+                    <span className="kv-key">class</span>
+                    <span className="kv-value mono">{sel.cls.replace(/^\w+\./, '')}</span>
+                  </div>
+                  {sel.resourceId && (
+                    <div className="kv">
+                      <span className="kv-key">id</span>
+                      <span className="kv-value mono">{sel.resourceId.replace(/^[\w.]+:id\//, '')}</span>
+                    </div>
+                  )}
+                  {sel.text && (
+                    <div className="kv">
+                      <span className="kv-key">text</span>
+                      <span className="kv-value">{sel.text}</span>
+                    </div>
+                  )}
+                  {sel.desc && (
+                    <div className="kv">
+                      <span className="kv-key">desc</span>
+                      <span className="kv-value">{sel.desc}</span>
+                    </div>
+                  )}
+                  <div className="kv">
+                    <span className="kv-key">bounds</span>
+                    <span className="kv-value mono">
+                      {sel.bounds.x},{sel.bounds.y} · {sel.bounds.w}×{sel.bounds.h}
+                    </span>
+                  </div>
+                  {sel.clickable && (
+                    <div className="kv">
+                      <span className="kv-key">clickable</span>
+                      <span className="kv-value">是</span>
+                    </div>
+                  )}
+                </div>
+                <Button size="sm" variant="primary" onClick={() => void copySelector(sel)}>
+                  复制定位代码
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </Card>
+  );
 }

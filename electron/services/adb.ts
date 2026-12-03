@@ -2,6 +2,7 @@ import { spawn, ChildProcess, execFile } from 'child_process';
 import { existsSync, mkdirSync, statSync, createWriteStream } from 'fs';
 import { join, dirname, basename } from 'path';
 import { randomUUID } from 'crypto';
+import { connect as netConnect } from 'net';
 import type { CommandResult, DeviceDetail, DeviceInfo } from '../../shared/types';
 
 /**
@@ -63,6 +64,217 @@ export function scrcpyIconPath(): string | null {
     if (existsSync(p)) return p;
   }
   return null;
+}
+
+/* ------------------------------------------------------------------ */
+/* ADB Server 私有端口（v1.1.33）                                       */
+/* ------------------------------------------------------------------ */
+
+/**
+ * 为什么不再用默认的 5037。
+ *
+ * 5037 是**全机器共用**的：只要用户开着 Android Studio、MuMu / 雷电 / 夜神
+ * 模拟器、别的手机助手，它们的 adb server 就占着 5037。两个**版本不同**的
+ * adb 客户端连上对方的 server 时会打印
+ *   `adb server version (40) doesn't match this client (41); killing...`
+ * 然后杀掉对方 server 自己重起 —— 双方轮流杀。外部表现就是：设备列表隔几秒
+ * 清空一次、投屏中途掉线、点什么都报「设备不在线」。
+ *
+ * 解法是让随包 adb 独占自己的端口：`ADB_SERVER_SOCKET=tcp:localhost:5038`。
+ * 这个变量对客户端生效，server 也就起在这个端口上；别人的 server 在 5037
+ * 上爱怎么折腾怎么折腾，两边谁也看不见谁，不存在互杀。
+ *
+ * 🔴 所有 adb 子进程都必须带这个变量 —— 漏一处（哪怕只是读屏的一次
+ *    `exec-out screencap`）就会在那一路连回 5037，于是又变成两个 server
+ *    各持一份设备状态。收口函数是 adbEnv()，新增调用点时用它。
+ */
+const PREFERRED_SERVER_PORT = 5038;
+/** 首选端口被别的程序占着时的备选（顺延，避免启动即失败） */
+const SERVER_PORT_CANDIDATES = [5038, 5039, 5040, 5041];
+
+let serverPort = PREFERRED_SERVER_PORT;
+let serverPortLocked = false;
+/** 端口是怎么定下来的（给环境自检直接显示，排障时一眼看清） */
+let serverDecision = '未初始化';
+
+export function adbServerPort(): number {
+  return serverPort;
+}
+
+export function adbServerDecision(): string {
+  return serverDecision;
+}
+
+/**
+ * 用户显式指定的 server 地址（CI / 特殊部署 / 客服排障用）。
+ * 认两个变量：我们自己的 ADBA_ADB_SERVER_SOCKET 优先，其次标准的 ADB_SERVER_SOCKET。
+ *
+ * 之所以要尊重它：这是**显式配置**，覆盖它会让写脚本的人莫名其妙 ——
+ * 他明明指定了端口，程序却不用。日志里会记一条，不至于悄悄生效。
+ */
+function userSocketOverride(): string | null {
+  const v = process.env.ADBA_ADB_SERVER_SOCKET || process.env.ADB_SERVER_SOCKET;
+  return v && /^tcp:/i.test(v.trim()) ? v.trim() : null;
+}
+
+export function adbServerSocket(): string {
+  /*
+   * 🔴 必须写 localhost，不能图省事写 127.0.0.1。
+   * 实测 adb 35.0.2 直接拒绝 IP 字面量：
+   *   `* cannot start server on remote host`
+   *   `cannot connect to daemon at tcp:127.0.0.1:5038`
+   * 它把 host 不是 localhost 的一律当成远程 server，不允许在本机拉起 daemon。
+   * 服务端实际绑的仍是 127.0.0.1（netstat 可见），所以不存在 IPv6 优先的问题。
+   */
+  return `tcp:localhost:${serverPort}`;
+}
+
+/**
+ * 给任何会去调 adb 的子进程（adb 本身、scrcpy、bundletool）准备环境变量。
+ *
+ * 另外必须清掉 ANDROID_ADB_SERVER_PORT：老版 Android SDK 脚本常设它，
+ * 和 ADB_SERVER_SOCKET 同时存在时谁生效取决于 adb 版本，删掉才只有一个真相。
+ */
+export function adbEnv(extra?: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...process.env, ...extra };
+  env.ADB_SERVER_SOCKET = userSocketOverride() || adbServerSocket();
+  delete env.ANDROID_ADB_SERVER_PORT;
+  return env;
+}
+
+/** 端口上是否已经有人在监听（600ms 内没有响应就算空闲） */
+function isPortBusy(port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const sock = netConnect({ host: '127.0.0.1', port });
+    const finish = (busy: boolean) => {
+      sock.destroy();
+      resolve(busy);
+    };
+    sock.once('connect', () => finish(true));
+    sock.once('error', () => finish(false));
+    sock.setTimeout(600, () => finish(false));
+  });
+}
+
+/**
+ * 用 adb 协议问一句「你的 server 版本号是多少」。
+ *
+ * 为什么不能直接 `adb -P 5037 devices`：客户端在该端口上发现版本不一致时，
+ * **会顺手把对方的 server 杀掉**再起自己的 —— 探测动作本身就制造了我们想
+ * 避免的互杀。所以这里手写最轻的协议帧：4 位十六进制长度 + `host:version`，
+ * 期望回 `OKAY` + 长度 + 4 位十六进制版本号（41 即 1.0.41）。全程只读。
+ */
+function queryServerVersion(port: number): Promise<number | null> {
+  return new Promise((resolve) => {
+    let buf = '';
+    let settled = false;
+    const sock = netConnect({ host: '127.0.0.1', port });
+    const done = (v: number | null) => {
+      if (settled) return;
+      settled = true;
+      sock.destroy();
+      resolve(v);
+    };
+
+    sock.setTimeout(900, () => done(null));
+    sock.once('error', () => done(null));
+    sock.once('connect', () => {
+      const payload = 'host:version';
+      sock.write(`${payload.length.toString(16).padStart(4, '0')}${payload}`);
+    });
+
+    sock.on('data', (d) => {
+      buf += d.toString('utf8');
+      if (buf.length < 4) return;
+      if (!buf.startsWith('OKAY')) return done(null);
+      const m = /^OKAY([0-9a-fA-F]{4})/.exec(buf);
+      if (!m) return;
+      const len = parseInt(m[1], 16);
+      if (buf.length < 8 + len) return;
+      const body = buf.slice(8, 8 + len);
+      done(parseInt(body, 16) || null);
+    });
+  });
+}
+
+/** 我们自己这个 adb 客户端的协议版本号（与 `adb version` 的 1.0.xx 对齐） */
+async function clientProtocolVersion(): Promise<number | null> {
+  const res = await runBinary(adbPath(), ['version'], { silent: true, timeout: 8000 });
+  const m = /Android Debug Bridge version 1\.0\.(\d+)/i.exec(res.stdout);
+  return m ? parseInt(m[1], 10) : null;
+}
+
+/**
+ * 启动时锁定一次端口，之后整个进程生命周期内不再变。
+ *
+ * 决策顺序（v1.1.33），兼容各种客户机环境：
+ *   ⓿ 用户显式设了 ADB_SERVER_SOCKET / ADBA_ADB_SERVER_SOCKET → 听他的
+ *   ① 5037 上已有 server 且**版本与我们相同** → 共用 5037。
+ *      同版本客户端之间是设计好的共享关系，谁也不会杀谁，还能少一个 server
+ *      抢同一台 USB 设备（USB 句柄是独占资源，两个 server 一起读会互相踩数据）。
+ *   ② 5037 没 server、或版本不同（连上去必然触发 kill 循环）、或 5037 上根本不是
+ *      adb（手机助手/模拟器/被别的程序占着）→ 用私有端口 5038 起自己的 server，
+ *      两边互不可见，杜绝互杀。
+ *   ③ 私有端口也被无关程序占着 → 顺延 5039 / 5040 / 5041。
+ *
+ * 只锁一次很重要：端口在运行中漂移会让旧 server 变孤儿，又多一份设备状态。
+ */
+export async function initAdbServer(): Promise<number> {
+  if (serverPortLocked) return serverPort;
+
+  /* ⓿ 显式配置优先 —— 写脚本的人指定了端口，就别自作聪明 */
+  const override = userSocketOverride();
+  if (override) {
+    const m = /:(\d+)$/.exec(override);
+    if (m) serverPort = parseInt(m[1], 10);
+    serverPortLocked = true;
+    serverDecision = `环境变量指定 ${override}`;
+    log('warn', 'ADB服务', serverDecision);
+    return serverPort;
+  }
+
+  /* ① 5037 上是同版本的 adb → 共享，零副作用 */
+  const remote = await queryServerVersion(5037);
+  if (remote !== null) {
+    const mine = await clientProtocolVersion();
+    if (mine !== null && remote === mine) {
+      serverPort = 5037;
+      serverPortLocked = true;
+      serverDecision = `共用 5037（同版本 v1.0.${mine}）`;
+      log('info', 'ADB服务', `${serverDecision}，不额外起 server`);
+      return serverPort;
+    }
+    serverDecision = `5037 上是 v${remote}，本机 v${mine ?? '?'}，已隔离`;
+    log('warn', 'ADB服务', `${serverDecision}（不同版本连上去会互相 kill）`);
+  } else {
+    serverDecision = '5037 空闲，使用私有端口';
+  }
+
+  /* ② 私有端口：要么自己起，要么复用上次遗留的同端口 server */
+  for (const port of SERVER_PORT_CANDIDATES) {
+    serverPort = port;
+
+    if (!(await isPortBusy(port))) {
+      serverPortLocked = true;
+      serverDecision = `私有端口 ${port}（与 5037 隔离）`;
+      log('info', 'ADB服务', serverDecision);
+      return port;
+    }
+
+    const res = await runAdb(['devices'], { silent: true, timeout: 5000 });
+    if (res.ok && /List of devices attached/.test(res.stdout)) {
+      serverPortLocked = true;
+      serverDecision = `私有端口 ${port}（复用已有 server）`;
+      log('info', 'ADB服务', serverDecision);
+      return port;
+    }
+  }
+
+  serverPort = PREFERRED_SERVER_PORT;
+  serverPortLocked = true;
+  serverDecision = `端口全被占，回退 ${PREFERRED_SERVER_PORT}`;
+  log('error', 'ADB服务', `端口 ${SERVER_PORT_CANDIDATES.join(' / ')} 均不可用，已回退 ${PREFERRED_SERVER_PORT}`);
+  return serverPort;
 }
 
 /* ------------------------------------------------------------------ */
@@ -138,6 +350,8 @@ export function runBinary(
     const child = spawn(file, args, {
       windowsHide: true,
       cwd: dirname(file),
+      // 连私有端口的 server，别去碰系统的 5037（见 adbEnv 的注释）
+      env: adbEnv(),
     });
 
     const timer = setTimeout(() => {
@@ -216,12 +430,11 @@ export function spawnBinary(
 ): ChildProcess {
   log('command', source, `"${basename(file)}" ${args.map(quoteArg).join(' ')}`);
 
-  const env: NodeJS.ProcessEnv = {
-    ...process.env,
+  const env: NodeJS.ProcessEnv = adbEnv({
     // scrcpy 通过 ADB 环境变量定位 adb 可执行文件
     ADB: adbPath(),
     ...extraEnv,
-  };
+  });
 
   const child = spawn(file, args, {
     /*
@@ -577,10 +790,22 @@ export async function ensureDevice(serial?: string): Promise<string> {
   const online = devices.filter((d) => d.state === 'device');
 
   if (online.length === 0) {
+    /*
+     * 分状态给话术（v1.1.33）。同一个「投屏失败」，成因在客户机器上差别极大：
+     *   unauthorized → 手机没点授权（最常见）
+     *   offline      → 设备在但不响应：线材/接触、被别的 adb server 占着、驱动畸形
+     *   一台都没有   → 线是充电线、没开 USB 调试、缺 OEM 驱动、远程桌面没重定向 USB
+     * 统一说「请连接手机」等于什么都没说，用户只能来问。
+     */
+    if (devices.some((d) => d.state === 'unauthorized')) {
+      throw new Error('设备未授权：请在手机屏幕上点「允许 USB 调试」（勾选「一律允许」可免重复）');
+    }
+    if (devices.some((d) => d.state === 'offline')) {
+      throw new Error('设备显示离线：重新插拔数据线；仍不行就点设置页的「重启 ADB 服务」');
+    }
     throw new Error(
-      devices.some((d) => d.state === 'unauthorized')
-        ? '设备未授权，请在手机屏幕上点击「允许 USB 调试」'
-        : '未检测到可用设备，请连接手机并开启 USB 调试',
+      '未检测到设备：检查数据线是否支持传输、手机是否开了 USB 调试；' +
+        '远程桌面/虚拟机里需要把 USB 重定向到本机，或改用无线调试',
     );
   }
 

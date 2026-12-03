@@ -1,5 +1,16 @@
 import { useEffect, useState, useCallback } from 'react';
-import { Card, Button, Badge, Empty, Notice, Input, Field, Segmented, Spinner } from '@/components/ui';
+import {
+  Card,
+  Button,
+  Badge,
+  Empty,
+  Notice,
+  Input,
+  Field,
+  Segmented,
+  Select,
+  Spinner,
+} from '@/components/ui';
 import { DevicePicker, deviceLabel } from '@/components/layout';
 import { QuickActionBar, QuickActionsDialog } from '@/components/QuickActions';
 import { useApp, useOnlineCount } from '@/store/app';
@@ -7,7 +18,13 @@ import { useFeature, usePanelOpen } from '@/lib/ui-conf';
 import { call, tryCall } from '@/lib/ipc';
 import { formatBytes } from '@/lib/format';
 import { mirrorOptionsFor, isMirroringDevice } from '@/lib/mirror';
-import type { DeviceDetail, QuickAction } from '@shared/types';
+import type {
+  CommandResult,
+  DeviceDetail,
+  MdnsService,
+  QuickAction,
+  WifiPairResult,
+} from '@shared/types';
 
 export default function DevicePage() {
   const devices = useApp((s) => s.devices);
@@ -28,9 +45,27 @@ export default function DevicePage() {
   const [loadingDetail, setLoadingDetail] = useState(false);
 
   /* 无线连接 */
-  const [tcpMode, setTcpMode] = useState<'connect' | 'usb'>('connect');
+  const [tcpMode, setTcpMode] = useState<'pair' | 'connect' | 'usb'>('pair');
   const [tcpAddress, setTcpAddress] = useState('');
   const [tcpBusy, setTcpBusy] = useState(false);
+
+  /* 无线调试配对（v1.1.29）：mDNS 发现列表 + 配对码 */
+  const [mdnsList, setMdnsList] = useState<MdnsService[]>([]);
+  const [mdnsBusy, setMdnsBusy] = useState(false);
+  const [pairAddr, setPairAddr] = useState('');
+  const [pairCode, setPairCode] = useState('');
+  const [pairBusy, setPairBusy] = useState(false);
+
+  /*
+   * 多设备批量操作（v1.1.29）。
+   * 选的是 serial 列表，不选「当前设备」—— 批量场景下当前设备没有意义。
+   * 操作**串行**下发：并行会在 adb server 上排队，还会让设备端同时起多个
+   * 安装/截图进程，结果反而更慢且难定位失败。
+   */
+  const [multi, setMulti] = useState<string[]>([]);
+  const [batchBusy, setBatchBusy] = useState('');
+  const [batchCmd, setBatchCmd] = useState('');
+  const [batchAction, setBatchAction] = useState('');
 
   /* 快捷动作（本机配置，全设备共用） */
   const [qActions, setQActions] = useState<QuickAction[]>([]);
@@ -113,9 +148,57 @@ export default function DevicePage() {
     }
   };
 
-  const connectTcp = async () => {
-    if (!tcpAddress.trim()) {
-      toast('warn', '请输入 IP:端口，例如 192.168.1.5:5555');
+  /* 无线调试配对：搜索 mDNS 广播（Android 11+ 的「无线调试」） */
+  const discoverWifi = async () => {
+    setMdnsBusy(true);
+    try {
+      const list = await call<MdnsService[]>(() => window.adbApi.wifiDiscover(), { silent: true });
+      setMdnsList(list ?? []);
+      const pairing = (list ?? []).find((s) => s.kind === 'pairing');
+      if (pairing) setPairAddr(pairing.address);
+      if (!list?.length) toast('warn', '没搜到设备', '确认手机已打开「无线调试」，且与电脑在同一 WiFi');
+      else if (!pairing) toast('warn', '只发现已配对设备', '手机「无线调试」页需要停在配对码对话框');
+    } catch (e) {
+      toast('error', (e as Error).message);
+    } finally {
+      setMdnsBusy(false);
+    }
+  };
+
+  const doPair = async () => {
+    if (!pairAddr.trim() || pairCode.trim().length !== 6) {
+      toast('warn', '请填写配对地址和手机上显示的 6 位配对码');
+      return;
+    }
+    setPairBusy(true);
+    try {
+      const r = await window.adbApi.wifiPair(pairAddr.trim(), pairCode.trim());
+      const res = r as { ok: boolean; data?: WifiPairResult; error?: string };
+      if (!res.ok) throw new Error(res.error || '配对失败');
+      const data = res.data as WifiPairResult;
+      if (!data.paired) {
+        toast('error', '配对失败', data.message);
+        return;
+      }
+      toast(data.connected ? 'success' : 'warn', data.message);
+      setPairCode('');
+      setTcpAddress(data.connectAddress ?? '');
+      // 一律切到「手动输入地址」：连上了让用户看到可用地址，没连上让用户直接补端口
+      setTcpMode('connect');
+      await refresh();
+    } catch (e) {
+      toast('error', (e as Error).message);
+    } finally {
+      setPairBusy(false);
+    }
+  };
+
+  const connectTcp = async () => {    if (!tcpAddress.trim()) {
+      toast('warn', '请输入 IP:端口，端口见手机「无线调试」主页');
+      return;
+    }
+    if (!/^\d+\.\d+\.\d+\.\d+:\d+$/.test(tcpAddress.trim())) {
+      toast('warn', '地址不完整', '端口要补全，例如 192.168.1.100:41235');
       return;
     }
     setTcpBusy(true);
@@ -173,6 +256,79 @@ export default function DevicePage() {
     }
   };
 
+  /* ---------- 批量操作 ---------- */
+
+  /* 设备掉线后要把它从选中集里摘掉，否则批量操作会一直带着一台连不上的设备 */
+  useEffect(() => {
+    setMulti((prev) => prev.filter((s) => devices.some((d) => d.serial === s && d.state === 'device')));
+  }, [devices]);
+
+  const toggleMulti = (serial: string) =>
+    setMulti((prev) => (prev.includes(serial) ? prev.filter((s) => s !== serial) : [...prev, serial]));
+
+  /**
+   * 逐台执行并汇总结果。
+   * 不用 call()：那个会为每一台弹一次 toast，10 台设备能刷屏。这里只报一句汇总。
+   */
+  const runBatch = async (label: string, fn: (serial: string) => Promise<unknown>) => {
+    if (!multi.length) return;
+    setBatchBusy(label);
+    let ok = 0;
+    const failures: string[] = [];
+    for (const serial of multi) {
+      try {
+        await fn(serial);
+        ok += 1;
+      } catch (e) {
+        failures.push(`${serial}：${(e as Error).message}`);
+      }
+    }
+    setBatchBusy('');
+    if (failures.length) {
+      toast('warn', `${label}：成功 ${ok} 台，失败 ${failures.length} 台`, failures[0]);
+    } else {
+      toast('success', `${label}：${ok} 台全部完成`);
+    }
+  };
+
+  const batchScreenshot = () =>
+    runBatch('批量截图', async (serial) => {
+      const r = await window.adbApi.captureScreenshot(serial);
+      if (!r.ok) throw new Error(r.error || '截图失败');
+    });
+
+  const batchInstall = async () => {
+    const files = await call<string[]>(() => window.adbApi.pickFiles(false), { silent: true });
+    if (!files?.length) return;
+    await runBatch('批量安装', async (serial) => {
+      const r = await window.adbApi.installApk(serial, files[0], 'overwrite', false);
+      if (!r.ok) throw new Error(r.error || '安装失败');
+    });
+  };
+
+  const batchRunCmd = () => {
+    const cmd = batchCmd.trim();
+    if (!cmd) return toast('warn', '请输入要执行的命令');
+    void runBatch('批量命令', async (serial) => {
+      const r = await window.adbApi.runAdb(serial, cmd);
+      if (!r.ok) throw new Error(r.error || '命令失败');
+      // 命令本身不抛错但可能返回失败：把「非 0 退出码」也算失败
+      const out = r.data as CommandResult | undefined;
+      if (out && typeof out.code === 'number' && out.code !== 0) {
+        throw new Error((out.stderr || out.stdout || '').split(/\r?\n/)[0] || `退出码 ${out.code}`);
+      }
+    });
+  };
+
+  const batchRunAction = () => {
+    const action = qActions.find((a) => a.id === batchAction);
+    if (!action) return toast('warn', '请选择要执行的快捷动作');
+    void runBatch(`批量动作「${action.label}」`, async (serial) => {
+      const r = await window.adbApi.runQuickAction(serial, action);
+      if (!r.ok) throw new Error(r.error || '执行失败');
+    });
+  };
+
   return (
     <>
       {/* 设备列表 */}
@@ -196,6 +352,53 @@ export default function DevicePage() {
         }
         padding={false}
       >
+          {multi.length > 0 && (
+            <div className="batch-bar">
+              <span className="batch-count">已选 {multi.length} 台</span>
+              <Button size="sm" variant="default" onClick={batchScreenshot} disabled={!!batchBusy}>
+                截图
+              </Button>
+              <Button size="sm" variant="default" onClick={batchInstall} disabled={!!batchBusy}>
+                安装 APK
+              </Button>
+              {qActions.length > 0 && (
+                <>
+                  <Select
+                    value={batchAction}
+                    onChange={(e) => setBatchAction(e.target.value)}
+                    options={[
+                      { value: '', label: '快捷动作…' },
+                      ...qActions.map((a) => ({ value: a.id, label: a.label })),
+                    ]}
+                    style={{ width: 150 }}
+                  />
+                  <Button
+                    size="sm"
+                    variant="default"
+                    onClick={batchRunAction}
+                    disabled={!batchAction || !!batchBusy}
+                  >
+                    执行
+                  </Button>
+                </>
+              )}
+              <Input
+                placeholder="adb 命令，如 shell input keyevent 26"
+                value={batchCmd}
+                onChange={(e) => setBatchCmd(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && batchRunCmd()}
+                style={{ flex: '1 1 200px', minWidth: 140, height: 28 }}
+              />
+              <Button size="sm" variant="default" onClick={batchRunCmd} disabled={!batchCmd.trim() || !!batchBusy}>
+                执行
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setMulti([])} disabled={!!batchBusy}>
+                取消
+              </Button>
+              {batchBusy && <span className="text-dim">{batchBusy}中…</span>}
+            </div>
+          )}
+
         {devices.length === 0 ? (
           <Empty
             title="未检测到设备"
@@ -230,6 +433,22 @@ export default function DevicePage() {
                     }
                   }}
                 >
+                  {/*
+                    批量勾选：放在行首，点击不冒泡到整行（整行点击 = 切换当前设备）。
+                    只有就绪设备能勾 —— 未授权/离线的勾上只会让批量操作整批失败。
+                  */}
+                  <label
+                    className="dev-check"
+                    onClick={(e) => e.stopPropagation()}
+                    title="勾选后可对多台设备执行同一操作"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={multi.includes(d.serial)}
+                      disabled={!ready}
+                      onChange={() => toggleMulti(d.serial)}
+                    />
+                  </label>
                   <span className={`device-avatar ${ready ? 'ok' : ''}`}>
                     {d.isEmulator ? 'E' : 'A'}
                   </span>
@@ -348,12 +567,79 @@ export default function DevicePage() {
             value={tcpMode}
             onChange={setTcpMode}
             options={[
+              { value: 'pair', label: '无线调试配对' },
               { value: 'usb', label: 'USB 一键转无线' },
               { value: 'connect', label: '手动输入地址' },
             ]}
           />
 
-          {tcpMode === 'usb' ? (
+          {tcpMode === 'pair' ? (
+            <div className="col">
+              {/* 文案只留操作路径：这段以前写了三行解释，用户看一眼就知道该怎么点 */}
+              <p className="text-dim">手机「无线调试」→「使用配对码配对设备」</p>
+              <div className="row">
+                <Button onClick={discoverWifi} loading={mdnsBusy}>
+                  搜索设备
+                </Button>
+                {mdnsList.length === 0 && (
+                  <span className="text-dim">同一 WiFi 下的设备会自动列出来</span>
+                )}
+              </div>
+
+              {mdnsList.length > 0 && (
+                <div className="mdns-list">
+                  {mdnsList.map((s) => (
+                    <button
+                      key={`${s.type}-${s.address}`}
+                      type="button"
+                      className={`mdns-item${s.address === pairAddr ? ' active' : ''}`}
+                      onClick={() => s.kind === 'pairing' && setPairAddr(s.address)}
+                    >
+                      <span className="mdns-name">{s.name}</span>
+                      <span className="mdns-addr mono">{s.address}</span>
+                      <Badge tone={s.kind === 'pairing' ? 'success' : 'default'}>
+                        {s.kind === 'pairing' ? '可配对' : '已配对'}
+                      </Badge>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* 两个 Field 各占一半：Field 宽度随 label/hint 文字长度变，不锁 flex 会一大一小 */}
+              <div className="row">
+                <div style={{ flex: '1 1 0', minWidth: 0, maxWidth: 260 }}>
+                  <Field label="配对地址" hint="点列表自动填入">
+                    <Input
+                      placeholder="192.168.1.7:37645"
+                      value={pairAddr}
+                      onChange={(e) => setPairAddr(e.target.value)}
+                    />
+                  </Field>
+                </div>
+                <div style={{ flex: '1 1 0', minWidth: 0, maxWidth: 200 }}>
+                  <Field label="配对码" hint="6 位数字">
+                    <Input
+                      placeholder="123456"
+                      value={pairCode}
+                      maxLength={6}
+                      onChange={(e) => setPairCode(e.target.value.replace(/\D/g, ''))}
+                      onKeyDown={(e) => e.key === 'Enter' && void doPair()}
+                    />
+                  </Field>
+                </div>
+              </div>
+              <div className="row">
+                <Button
+                  variant="primary"
+                  onClick={doPair}
+                  loading={pairBusy}
+                  disabled={!pairAddr.trim() || pairCode.length !== 6}
+                >
+                  配对并连接
+                </Button>
+              </div>
+            </div>
+          ) : tcpMode === 'usb' ? (
             <div className="col">
               <p className="text-dim">
                 需先通过 USB 连接设备，且手机与电脑处于同一 WiFi 网络。执行后将自动开启
@@ -376,9 +662,9 @@ export default function DevicePage() {
             </div>
           ) : (
             <div className="col">
-              <Field label="设备地址" hint="格式：IP:端口，默认端口 5555">
+              <Field label="设备地址" hint="IP:端口，端口见手机「无线调试」主页，不是 5555">
                 <Input
-                  placeholder="192.168.1.100:5555"
+                  placeholder="192.168.1.100:41235"
                   value={tcpAddress}
                   onChange={(e) => setTcpAddress(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && connectTcp()}
@@ -401,8 +687,7 @@ export default function DevicePage() {
                 )}
               </div>
               <p className="text-dim">
-                提示：Android 11 及以上若需配对码连接，先在设备「无线调试」中获取配对地址，
-                或使用 USB 一键切换功能。
+                已配对过的设备直接填手机「无线调试」主页显示的地址即可重连（端口每次开无线调试都会变）。
               </p>
             </div>
           )}

@@ -60,7 +60,7 @@ import {
 } from 'fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'path';
 import { tmpdir } from 'os';
-import { adbPath, binDir, log, runAdb } from './adb';
+import { adbPath, adbEnv, binDir, log, runAdb } from './adb';
 import { readAabInfo } from './apk';
 import { findJava, javaVersionOk, describeJava, JavaInfo } from './java';
 import { resolveSigning } from './aab-signing';
@@ -375,7 +375,7 @@ function runJava(
   timeoutMs: number,
 ): Promise<RunResult> {
   return new Promise((resolve) => {
-    const child = spawn(java, args, { windowsHide: true });
+    const child = spawn(java, args, { windowsHide: true, env: adbEnv() });
     let stdout = '';
     let stderr = '';
     let done = false;

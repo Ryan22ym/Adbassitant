@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { randomUUID } from 'crypto';
 import { app } from 'electron';
-import { adbPath, ensureDir, log, runAdb } from './adb';
+import { adbPath, adbEnv, ensureDir, log, runAdb } from './adb';
 import { streamAdb } from './adb-stream';
 import { createWindowSlicer } from './crash-window';
 import { getSettings } from './settings';
@@ -291,7 +291,7 @@ function startWatch(serial: string): void {
 
   let child: ChildProcess;
   try {
-    child = spawn(adbPath(), args, { windowsHide: true });
+    child = spawn(adbPath(), args, { windowsHide: true, env: adbEnv() });
   } catch (e) {
     log('warn', '崩溃分析', `启动日志监听失败：${(e as Error).message}`);
     return;

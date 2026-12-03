@@ -503,7 +503,8 @@ function ensureBuilt() {
       check('新版本卡片显示版本号', new RegExp(NEXT_VERSION.replace(/\./g, '\\.')).test(part2.availText), part2.availText.replace(/\s+/g, ' ').slice(0, 120));
       check('新版本卡片显示更新说明（含换行）', /假更新源的更新说明/.test(part2.availText), '');
       check('新版本卡片显示发布时间', /发布时间/.test(part2.availText), '');
-      check('kv 里的「更新源」变成真实地址描述', /127\.0\.0\.1/.test(String(part2.kv['更新源'] || '')), String(part2.kv['更新源']));
+      /* v1.1.31：信息行里不再展示「更新源」「运行库指纹」（用户要求去掉） */
+      check('kv 里不再有「更新源」/「运行库指纹」', !('更新源' in part2.kv) && !('运行库指纹' in part2.kv), Object.keys(part2.kv).join('|'));
       check('kv 里的「最近检查」已写入时间', /\d{4}-\d{2}-\d{2}/.test(String(part2.kv['最近检查'] || '')), String(part2.kv['最近检查']));
       // dev 形态没有对应的包（pkg=null）→ 不该出现下载按钮，且给出提示
       check('dev 形态下不出现「下载并更新」（无对应形态的包）', !part2.hasDownloadBtn);

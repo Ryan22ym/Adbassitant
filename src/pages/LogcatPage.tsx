@@ -1,9 +1,11 @@
-import { useState, useRef, useEffect, useCallback, memo } from 'react';
+import { useState, useRef, useEffect, useCallback, useMemo, memo } from 'react';
+import type { ReactNode } from 'react';
 import { Card, Button, Badge, Empty, Segmented, Input, Field, Select } from '@/components/ui';
 import { useApp, useCurrentDevice } from '@/store/app';
 import { usePanelOpen } from '@/lib/ui-conf';
 import { call } from '@/lib/ipc';
 import { LogcatStore, LOG_MAX_LINES } from '@/lib/logcat-store';
+import { loadPresets, savePresets, type LogcatPreset } from '@/lib/logcat-presets';
 import type {
   LogcatFilter,
   LogcatHistory,
@@ -103,6 +105,17 @@ export default function LogcatPage() {
   const [procFilter, setProcFilter] = useState('');
   const [procs, setProcs] = useState<ProcEntry[]>([]);
   const [loadingProcs, setLoadingProcs] = useState(false);
+
+  /*
+   * 高亮关键字（v1.1.29）：**只上色不过滤**。
+   * 过滤关键字会把不匹配的行藏掉，排查时经常相反 —— 想看到全量、只把关注的词标出来。
+   */
+  const [highlight, setHighlight] = useState('');
+
+  /* 过滤方案（v1.1.29）：整套过滤条件存 localStorage，见 lib/logcat-presets.ts */
+  const [presets, setPresets] = useState<LogcatPreset[]>(() => loadPresets());
+  const [presetName, setPresetName] = useState('');
+  const [presetSel, setPresetSel] = useState('');
 
   /* 视图 */
   /*
@@ -282,6 +295,67 @@ export default function LogcatPage() {
     buffers,
     process: procFilter || undefined,
   }), [minLevel, tagFilter, keyword, buffers, procFilter]);
+
+  /*
+   * 高亮正则：只在关键字串变化时重建一次，行渲染时按捕获组 split。
+   * 用一个**稳定的对象引用**传进 memo 后的 LogcatRow —— 每帧新建 RegExp
+   * 会让 memo 的浅比较失效，等于把虚拟滚动省下的 reconcile 全还回去。
+   */
+  const hlRe = useMemo(() => {
+    const words = highlight
+      .split(',')
+      .map((w) => w.trim())
+      .filter(Boolean);
+    if (!words.length) return null;
+    const body = words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    try {
+      return new RegExp(`(${body})`, 'gi');
+    } catch {
+      return null;
+    }
+  }, [highlight]);
+
+  const applyPreset = (id: string) => {
+    setPresetSel(id);
+    const p = presets.find((x) => x.id === id);
+    if (!p) return;
+    setMinLevel(p.minLevel);
+    setKeyword(p.keyword);
+    setTagFilter(p.tags);
+    setProcFilter(p.process);
+    setHighlight(p.highlight);
+    if (p.buffers.length) setBuffers(p.buffers);
+  };
+
+  const savePreset = () => {
+    const name = presetName.trim();
+    if (!name) return toast('warn', '给方案起个名字再保存');
+    const item = {
+      id: `p-${Date.now().toString(36)}`,
+      name: name.slice(0, 24),
+      minLevel,
+      keyword,
+      tags: tagFilter,
+      process: procFilter,
+      buffers,
+      highlight,
+    };
+    // 同名覆盖（用户反复微调同一套条件时不该堆出一串重名）
+    const next = [item, ...presets.filter((p) => p.name !== name)];
+    setPresets(next);
+    savePresets(next);
+    setPresetName('');
+    setPresetSel(item.id);
+    toast('success', `已保存方案「${name}」`);
+  };
+
+  const deletePreset = () => {
+    if (!presetSel) return;
+    const next = presets.filter((p) => p.id !== presetSel);
+    setPresets(next);
+    savePresets(next);
+    setPresetSel('');
+  };
 
   const start = async () => {
     if (!current) return toast('warn', '请先连接设备');
@@ -621,11 +695,64 @@ export default function LogcatPage() {
                       setTagFilter('');
                       setKeyword('');
                       setProcFilter('');
+                      setHighlight('');
                       setMinLevel('V');
                     }}
                   >
                     重置
                   </button>
+                </div>
+              </Field>
+            </div>
+
+            {/* 第二行：高亮（只上色不过滤）+ 过滤方案（v1.1.29） */}
+            <div className="grid-3" style={{ marginTop: 12 }}>
+              <Field label="高亮关键字" hint="只上色、不隐藏其它行，逗号分隔">
+                <Input
+                  placeholder="Exception, ANR, timeout"
+                  value={highlight}
+                  onChange={(e) => setHighlight(e.target.value)}
+                />
+              </Field>
+
+              <Field label="过滤方案" hint="整套条件存本地，可随时切回">
+                <div className="row">
+                  <Select
+                    value={presetSel}
+                    onChange={(e) => applyPreset(e.target.value)}
+                    options={[
+                      { value: '', label: presets.length ? '选择已存方案' : '还没有保存的方案' },
+                      ...presets.map((p) => ({ value: p.id, label: p.name })),
+                    ]}
+                  />
+                  <Button
+                    variant="default"
+                    onClick={deletePreset}
+                    disabled={!presetSel}
+                    style={{ flex: 'none' }}
+                  >
+                    删除
+                  </Button>
+                </div>
+              </Field>
+
+              <Field label="保存当前条件" hint="同名覆盖，最多 20 条">
+                <div className="row">
+                  <Input
+                    placeholder="方案名，如：崩溃排查"
+                    value={presetName}
+                    maxLength={24}
+                    onChange={(e) => setPresetName(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && savePreset()}
+                  />
+                  <Button
+                    variant="default"
+                    onClick={savePreset}
+                    disabled={!presetName.trim()}
+                    style={{ flex: 'none' }}
+                  >
+                    保存
+                  </Button>
                 </div>
               </Field>
             </div>
@@ -657,7 +784,7 @@ export default function LogcatPage() {
             <div className="log-spacer" style={{ height: visibleCount * ROW_H }}>
               <div className="log-window" style={{ transform: `translateY(${winStart * ROW_H}px)` }}>
                 {winRows.map((l) => (
-                  <LogcatRow key={l.seq} line={l} />
+                  <LogcatRow key={l.seq} line={l} re={hlRe} />
                 ))}
               </div>
             </div>
@@ -704,7 +831,14 @@ export default function LogcatPage() {
  * 没有 memo 时，50 行 × 6 个 span 每次都要整体 reconcile 一遍；
  * 有 memo 后只有真正新增/移出视口的行才会重渲染。
  */
-const LogcatRow = memo(function LogcatRow({ line }: { line: LogcatLine }) {
+const LogcatRow = memo(function LogcatRow({
+  line,
+  re,
+}: {
+  line: LogcatLine;
+  /** 高亮正则（已带捕获组）；null = 不高亮。引用稳定，别每帧新建。 */
+  re: RegExp | null;
+}) {
   /*
    * 行高固定（ROW_H），超长内容靠 ellipsis 截断 + title 悬浮看全文。
    * 虚拟滚动要求每行等高，所以这里不能像以前那样自动换行 —— 换行了位置就算不准。
@@ -712,7 +846,7 @@ const LogcatRow = memo(function LogcatRow({ line }: { line: LogcatLine }) {
   if (line.rawOnly || !line.level) {
     return (
       <div className="log-line logcat-line lv-info" title={line.raw}>
-        <span className="log-msg">{line.raw}</span>
+        <span className="log-msg">{markText(line.raw, re)}</span>
       </div>
     );
   }
@@ -723,12 +857,33 @@ const LogcatRow = memo(function LogcatRow({ line }: { line: LogcatLine }) {
       <span className="logcat-pid">{line.pid}</span>
       <span className={`logcat-level lvl-${line.level}`}>{line.level}</span>
       <span className="logcat-tag" title={line.tag}>
-        {line.tag}
+        {markText(line.tag, re)}
       </span>
-      <span className="log-msg">{line.message}</span>
+      <span className="log-msg">{markText(line.message, re)}</span>
     </div>
   );
 });
+
+/**
+ * 把命中的片段包成 <mark>。
+ *
+ * 用带捕获组的正则 split：奇数下标就是命中的内容（String.split 保留捕获组）。
+ * 比 `replace` + dangerouslySetInnerHTML 安全 —— 日志内容里什么字符都可能有。
+ */
+function markText(text: string | undefined, re: RegExp | null): ReactNode {
+  if (!re || !text) return text;
+  const parts = text.split(re);
+  if (parts.length === 1) return text;
+  return parts.map((p, i) =>
+    i % 2 === 1 ? (
+      <mark key={i} className="log-hl">
+        {p}
+      </mark>
+    ) : (
+      p
+    ),
+  );
+}
 
 function levelTone(l: LogcatLevel): string {
   switch (l) {

@@ -10,8 +10,9 @@
  *   ④ pin 期间把窗口强行挪走 → 会被按回锁定位置
  *   ⑤ 解除 pin：置顶撤掉、矩形回到 pin 之前的样子
  *   ⑥ 竖屏 pin → 转横屏 → 解除 pin：**必须还是横屏**（不许被 `_origRect` 拽回竖屏）
- *   ⑦ 记录按「机型#方向」落盘，停止投屏后仍在
- *   ⑧ 关掉设置开关 → 记录被清空
+ *   ⑦ 记录按「机型#方向」落盘，停止投屏后仍在（只记几何；pin 状态恒 false）
+ *   ⑧ **pin 不跨投屏**：停掉再投回来一律是未 pin —— 功能栏状态为 false、窗口不置顶
+ *   ⑨ 关掉设置开关 → 记录被清空
  *
  * 需要一台在线设备；没有就跳过（返回 0）。
  *
@@ -412,7 +413,8 @@ async function run() {
   const wantKey = `${st.model || dev.serial}#${st.orientation}`;
   ok('有一条记录', keys.length >= 1, keys);
   ok(`记录 key = ${wantKey}`, keys.includes(wantKey), keys);
-  ok('记录 pinned=true', rec[wantKey] && rec[wantKey].pinned === true, rec[wantKey]);
+  /* v1.1.30：记录只存几何，pinned 字段恒 false（pin 不跨投屏，见文件头 ⑧） */
+  ok('记录 pinned=false（不持久化 pin 状态）', rec[wantKey] && rec[wantKey].pinned === false, rec[wantKey]);
   ok('记录方向合法', st.orientation === 'portrait' || st.orientation === 'landscape', st);
 
   log('[8] 解除 pin：再点一次按钮 → 还原原状');
@@ -504,7 +506,7 @@ async function run() {
   await sleep(700);
   await settleWin();
 
-  log('[9] 再钉一次 → 停投屏 → 功能栏随投屏一起收掉，记录保留');
+  log('[9] 再钉一次 → 停投屏 → 功能栏随投屏一起收掉，记录保留但不再带 pin 状态');
   bar.setMirrorPin(true);
   await sleep(900);
   const pinRect = winInfo(pid);
@@ -518,14 +520,24 @@ async function run() {
   ok('状态 running=false', barState().running === false, barState());
   const kept = (settings.getSettings().mirrorPinRecords || {})[key9];
   ok('停止投屏后记录仍在', !!kept, kept);
-  ok('记录 pinned=true（下次投屏要还原）', kept && kept.pinned === true, kept);
+  ok('记录 pinned=false（退出投屏不保留 pin）', kept && kept.pinned === false, kept);
   ok(
     '记录的几何与实测一致',
     kept && Math.abs(kept.x - pinRect.x) <= 3 && Math.abs(kept.width - pinRect.width) <= 3,
     { kept, pinRect },
   );
 
-  log('[10] 再投一次 → 自动还原上次钉住的位置尺寸');
+  log('[10] 再投一次 → 必须默认未 pin（pin 不跨投屏），位置尺寸照旧沿用');
+  /*
+   * 🔴 先把记录人为改回 pinned=true —— 这是**升级现场**：老版本在盘上留的就是
+   *    这么一条，新代码必须无视它（旧实现会拿它 restorePin，把窗口置顶锁死）。
+   */
+  settings.saveSettings({
+    mirrorPinRecords: {
+      ...(settings.getSettings().mirrorPinRecords || {}),
+      [key9]: { ...kept, pinned: true },
+    },
+  });
   // 再唤醒一次：上面刚停过投屏，设备可能已经息屏
   try {
     execFileSync(ADB, ['-s', dev.serial, 'shell', 'input', 'keyevent', '224'], {
@@ -544,19 +556,24 @@ async function run() {
     keyboard: 'uhid',
     wakeOnDoubleClick: false,
     /* 🔴 设备中途自动锁屏 → scrcpy 拿不到首帧 → 窗口卡在 274×303 占位尺寸，
-       第 10 步「自动还原」必然假失败（2026-11-05 实测踩过） */
+       第 10 步「沿用位置尺寸」必然假失败（2026-11-05 实测踩过） */
     stayAwake: true,
   });
-  let restored = false;
-  for (let i = 0; i < 40; i += 1) {
+  /*
+   * 🔴 守的是小杨 2026-11-24 报的 bug：钉住退出投屏 → 再投回来，功能栏显示未 pin，
+   *    窗口却还被 restorePin 置顶锁死。现在只还原几何、绝不 pin —— 这段时间里
+   *    pinned 一旦变 true 就是回归（旧版在首帧后 1~2s 内就把它置回去了）。
+   */
+  let unexpectedlyPinned = false;
+  for (let i = 0; i < 17; i += 1) {
     await sleep(300);
     if (barState().pinned) {
-      restored = true;
+      unexpectedlyPinned = true;
       break;
     }
   }
-  ok('自动回到 pinned 状态', restored, barState());
-  await sleep(600);
+  ok('重启投屏后默认未 pin', !unexpectedlyPinned, barState());
+  await sleep(900);
   // 🔴 重启投屏会换一个 scrcpy 进程，pid 必须重新取（沿用旧 pid 只会查到 null）
   const pid2 = mirror.getMirrorStatus().pid;
   const again = pid2 ? winInfo(pid2) : null;
@@ -566,8 +583,9 @@ async function run() {
     await sleep(1200);
     return;
   }
+  ok('重启后投屏窗口未被置顶', again.topmost === false, again);
   ok(
-    '位置尺寸与上次钉住的一致',
+    '位置尺寸沿用上次记录',
     Math.abs(again.x - pinRect.x) <= 4 && Math.abs(again.width - pinRect.width) <= 4,
     { want: { x: pinRect.x, w: pinRect.width }, got: { x: again.x, w: again.width } },
   );

@@ -2,8 +2,8 @@
  * 真机回归：功能栏的飞行模式按钮（v1.1.28，2026-11-20）。
  *
  * 守的是一串「看不见的行为」：
- *   ① 功能栏窗口高度 = 2 个 slot（112 DIP），DOM 里真有两个按钮、
- *      飞机在上、pin 在下、竖排（flex-direction: column）
+ *   ① 功能栏窗口高度 = 4 个 slot（224 DIP），DOM 里真有四个按钮、
+ *      顺序是 重进 → 强重进 → 飞行 → pin、竖排（flex-direction: column）
  *   ② 点一下开飞行模式：手机真的进了飞行模式（cmd connectivity 查询为准），
  *      状态推回按钮 → data-mbar-plane='1'
  *   ③ pin 的点亮不许串到飞机按钮上（v1.1.28 加按钮时差点踩到：
@@ -167,24 +167,29 @@ async function run() {
     if (n >= 2) break;
   }
 
-  log('[2] DOM：两个按钮、竖排、飞机在上');
+  log('[2] DOM：四个按钮、竖排、顺序 重进 → 强重进 → 飞行 → pin');
   const dom = await bw.webContents.executeJavaScript(`(() => {
     const root = document.querySelector('.mbar');
     const btns = [...document.querySelectorAll('.mbar-btn')];
+    const kindOf = (el) => {
+      if (el.hasAttribute('data-mbar-reenter')) return el.getAttribute('data-mbar-reenter');
+      if (el.hasAttribute('data-mbar-plane')) return 'plane';
+      if (el.hasAttribute('data-mbar-pin')) return 'pin';
+      return '?';
+    };
     return {
       count: btns.length,
       dir: root ? getComputedStyle(root).flexDirection : '',
       gap: root ? getComputedStyle(root).gap : '',
-      first: btns[0] ? btns[0].getAttribute('data-mbar-plane') : null,
-      second: btns[1] ? btns[1].getAttribute('data-mbar-pin') : null,
+      order: btns.map(kindOf).join(','),
     };
   })()`);
-  ok('功能栏有 2 个按钮', dom.count === 2, dom);
+  ok('功能栏有 4 个按钮', dom.count === 4, dom);
   ok('竖排（flex-direction: column）', dom.dir === 'column', dom);
-  ok('第一个是飞行模式、第二个是 pin', dom.first !== null && dom.second === '1', dom);
+  ok('顺序：重进 → 强重进 → 飞行 → pin', dom.order === 'soft,hard,plane,pin', dom);
 
   const b = bw.getBounds();
-  ok('窗口高度 112 DIP（2 × 56）', Math.abs(b.height - 112) <= 1, b);
+  ok('窗口高度 224 DIP（4 × 56）', Math.abs(b.height - 224) <= 1, b);
 
   log('[3] 开飞行模式');
   const on = await bar.setMirrorAirplane(true);

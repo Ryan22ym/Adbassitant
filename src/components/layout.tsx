@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import { useApp } from '@/store/app';
 import { useUiConf } from '@/lib/ui-conf';
 import {
@@ -663,14 +663,17 @@ const NUMBERED_RE = /^\d+\s*[.、)）]/;
 const SECTION_RE = /^【.+】$/;
 
 /**
- * 「检测到新版本」小弹窗（v1.1.15）。
+ * 「检测到新版本」小弹窗（v1.1.15，v1.1.31 改交互）。
  *
  * 两种操作，语义刻意不同：
  *   · 取消 —— 浅色空白按钮，只是把这张卡片收起来（按版本记，换新版本还会再来）。
  *     它**不会**关掉自动检查：用户说的是「这次别烦我」，不是「以后别查了」。
- *   · 更新 —— 主题色实心按钮，跳到设置页并把更新卡片摊开、直接开始下载。
- *     交接通过 store 的 updateIntent 完成，不是路由 state：
- *     设置页可能已经在挂载状态（本来就停在设置页），路由 state 不会触发任何东西。
+ *   · 更新 —— 主题色实心按钮，**就地**打开「确认更新」对话框（v旧 → v新），
+ *     确认后由那个对话框统一下载、交接、重启。
+ *
+ * 🔴 v1.1.31 起不再 navigate 到设置页：以前是「卡片 → 跳设置页 → 面板自动下载 →
+ *    再点一次立即更新并重启」，三步都藏在别的页面里，用户容易以为点了没反应。
+ *    现在两个入口（这里 / 设置页）都只调 startUpdateFlow，同一条链路。
  *
  * 🔴 判据是 store 的 updateInfo 而不是 updateAvailable：卡片要显示版本号，
  *    没有版本号说明这条结论不完整（比如手动检查刚失败），宁可不显示。
@@ -680,9 +683,8 @@ function UpdateTip() {
   const updateInfo = useApp((s) => s.updateInfo);
   const dismissed = useApp((s) => s.updateTipDismissed);
   const dismiss = useApp((s) => s.dismissUpdateTip);
-  const setIntent = useApp((s) => s.setUpdateIntent);
+  const startUpdateFlow = useApp((s) => s.startUpdateFlow);
   const collapsed = useApp((s) => s.sidebarCollapsed);
-  const navigate = useNavigate();
 
   if (collapsed || !updateAvailable || !updateInfo) return null;
   // 这个版本已经被「取消」过了，别再冒出来（换版本会重新出现）
@@ -733,7 +735,7 @@ function UpdateTip() {
         </div>
       ) : (
         <div className="update-tip-desc">
-          {updateInfo.critical ? '这是一次重要更新，建议尽快升级' : '可在设置页一键下载并安装'}
+          {updateInfo.critical ? '这是一次重要更新，建议尽快升级' : '点「更新」即可下载安装，完成后自动重启'}
         </div>
       )}
       <div className="update-tip-actions">
@@ -746,15 +748,19 @@ function UpdateTip() {
         >
           取消
         </Button>
-        {/* 主题色实心按钮 */}
+        {/* 主题色实心按钮：就地开确认框，不跳页 */}
         <Button
           size="sm"
           variant="primary"
           data-update-tip-go="1"
-          onClick={() => {
-            setIntent('download');
-            navigate('/settings');
-          }}
+          onClick={() =>
+            startUpdateFlow({
+              from: __APP_VERSION__,
+              to: updateInfo.version,
+              critical: updateInfo.critical,
+              notes: updateInfo.notes,
+            })
+          }
         >
           更新
         </Button>

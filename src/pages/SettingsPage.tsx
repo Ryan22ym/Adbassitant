@@ -9,7 +9,6 @@ import {
   Segmented,
   Slider,
   Switch,
-  Progress,
   Notice,
   Badge,
   Spinner,
@@ -17,17 +16,14 @@ import {
 import { useApp } from '@/store/app';
 import { useFeature, usePanelOpen } from '@/lib/ui-conf';
 import { call, tryCall } from '@/lib/ipc';
-import { IPC } from '@shared/types';
 import type {
   AccentId,
   EnvCheckResult,
   GlassBackdropMode,
   GlassTintId,
-  MirrorBarState,
   NavAdvancedState,
   UpdateCheckResult,
   UpdateContext,
-  UpdateDownloadProgress,
   UpdateInfo,
 } from '@shared/types';
 
@@ -183,6 +179,28 @@ const FIXED_ACCENT_NOTE: Partial<Record<'genshin' | 'arknights', string>> = {
  * ⚠️ 发版改 package.json version 时，这里同步加一条（漏加会回退到默认文案）。
  */
 const VERSION_NOTES: Record<string, string> = {
+  '1.1.33':
+    '1. 投屏窗口右侧功能栏新增「重进」：点一下把当前应用切到后台再拉回前台\n' +
+    '2. 新增「强重进」：点一下先结束应用进程再重新启动\n',
+  '1.1.32':
+    '1. 修复右侧功能栏被别的窗口盖住、点不到的问题\n',
+  '1.1.31':
+    '1. 更新简化成一步：左下角提示和设置页的「更新」都先弹框确认版本，确认后直接下载，装完自动重启\n' +
+    '2. 更新面板去掉了「更新源」「运行库指纹」，只留版本、大小这些看得懂的信息\n' +
+    '3. 修复投屏窗口在最上层时，右侧功能栏被全屏应用整条盖住、点不到的问题\n',
+  '1.1.30':
+    '1. 修复退出投屏后重新投屏时窗口仍被钉住、功能栏却显示未钉住的问题\n' +
+    '2. 修复无线调试配对成功却连接失败的问题，改为引导你填写手机上的连接端口\n' +
+    '3. 设置页瘦身：「窗口记忆」「投屏功能栏」「导航增强」「插入手机自动投屏」都改成单行开关，并移到最后\n',
+  '1.1.29':
+    '1. 设备页新增「无线调试配对」：输入手机上的配对码即可连上，不再需要先插数据线\n' +
+    '2. 「文件传输」升级为文件管理：可直接浏览设备目录，支持上传、下载、新建文件夹、重命名与删除\n' +
+    '3. 新增性能监控：实时显示 CPU、内存、帧率、温度、流量曲线，数据可复制成表格\n' +
+    '4. 新增 UI 检查器：抓取当前界面的控件树，点控件看属性并一键复制定位代码\n' +
+    '5. 应用详情里的权限可以点选授予或撤销，导出 APK 时自动带上全部分片\n' +
+    '6. 设备可多选，一次对多台执行截图、安装、快捷动作与命令\n' +
+    '7. 实时 Logcat 支持高亮关键字，并可把整套过滤条件存成方案，随时切换\n' +
+    '8. 设置页新增「手机通知镜像到 Windows」开关',
   '1.1.28':
     '1. 浮动小窗改为独立窗口，可以拖到屏幕任意位置，不再限制在软件页面内\n' +
     '2. 小窗里可以直接操作：设备扫描与切换、截图、执行命令、弱网调参并应用、Logcat 开始与停止\n' +
@@ -304,13 +322,17 @@ export default function SettingsPage() {
   /*
    * 界面配置（Conf）：设置页各卡片的默认展开态，以及三张可选卡片的显隐。
    * 出厂默认与这里原来写死的 defaultOpen 逐项一致，所以不配置时观感不变。
+   *
+   * ⚠️ v1.1.30：「窗口」「导航增强」「插入手机自动投屏」三张卡片改成了
+   *    **单行不折叠**（一屏放得下，折叠反而多一次点击），所以不再读
+   *    panels 里的 settings.window / navAdvanced / autoMirror ——
+   *    模板里留着那三个键无害（只是不再生效），别以为读漏了。
    */
   const appearanceOpen = usePanelOpen('settings', 'appearance');
   const aboutOpen = usePanelOpen('settings', 'about');
   const dirsOpen = usePanelOpen('settings', 'dirs');
   const logsOpen = usePanelOpen('settings', 'logs');
   const envOpen = usePanelOpen('settings', 'env');
-  const autoMirrorOpen = usePanelOpen('settings', 'autoMirror');
   const autoMirrorOn = useFeature('settings', 'autoMirror');
   const envCheckOn = useFeature('settings', 'envCheck');
   const updateOn = useFeature('settings', 'update');
@@ -342,25 +364,18 @@ export default function SettingsPage() {
   const [checking, setChecking] = useState(false);
 
   /*
-   * 记录窗口大小（v1.1.16）。
-   *
-   * 界面这一侧**只读**：真正写盘在主进程（监听 resized / moved，见
-   * electron/services/window-state.ts）。这里读一次是为了把「当前 1280 × 860」
-   * 显示出来 —— 用户拖完窗口想知道记没记住，看一眼数字比拖回去重启一次快得多。
-   */
-  const windowOpen = usePanelOpen('settings', 'window');
-
-  /*
    * 导航增强（v1.1.27）。
    *
    * 这里读的是 store 里的那份状态（App 启动时从主进程取回），不是直接读设置 ——
    * 因为它带着「本次生效值 / 是否待重启」，而设置里只有一个布尔。
    * 开关写盘后主进程会把两边（settings.json + Conf/features.json）同步成同一份值，
    * 返回的新状态里 persisted 变了、effective 没变，界面据此提示「重启后生效」。
+   *
+   * v1.1.30：卡片压成一行开关，不再显示「本次启动已开启」那行状态 ——
+   * 点完立刻弹 toast 说「重启程序后生效」，够用了。
    */
   const navAdv = useApp((s) => s.navAdvanced);
   const setNavAdv = useApp((s) => s.setNavAdvanced);
-  const navAdvancedOpen = usePanelOpen('settings', 'navAdvanced');
   const [navBusy, setNavBusy] = useState(false);
 
   const toggleNavAdv = async (v: boolean) => {
@@ -374,61 +389,15 @@ export default function SettingsPage() {
     setNavAdv(next);
     toast('success', v ? '已开启导航增强' : '已关闭导航增强', '重启程序后生效');
   };
-  const [winState, setWinState] = useState<{
-    current: { width: number; height: number; maximized: boolean } | null;
-    saved: { x: number; y: number; width: number; height: number; maximized: boolean } | null;
-  } | null>(null);
-  const refreshWinState = async () => {
-    const s = await tryCall(() => window.adbApi.winState());
-    if (s) setWinState(s);
-  };
-  useEffect(() => {
-    void refreshWinState();
-  }, []);
 
   /*
    * 投屏窗口功能栏（v1.1.22）。
    *
-   * 这里只有两件事：开关，和「清除钉住记录」。pin 的动作在投屏窗口那条
-   * 悬浮条上，投屏页不放按钮 —— 那条条子贴着手要放的位置。
-   * 状态走推送（钉住/解除在主进程改），这里订阅一次就够。
+   * 这一行只有开关。原先这里还挂了 pin 记录的条数和「清除钉住记录」按钮，
+   * v1.1.30 起一并去掉（用户要求这一块只留开关）：关掉开关时主进程本来就会
+   * 解除 pin 并清空记录（见 electron/services/mirror-bar.ts），要清就关一下再开。
    */
-  const [barState, setBarState] = useState<MirrorBarState | null>(null);
-  useEffect(() => {
-    let alive = true;
-    void window.adbApi.mirrorBarState().then((r) => {
-      if (alive && r?.ok && r.data) setBarState(r.data as MirrorBarState);
-    });
-    const off = window.adbApi.on(IPC.PUSH_MIRROR_BAR, (s: MirrorBarState) => {
-      if (alive) setBarState(s);
-    });
-    return () => {
-      alive = false;
-      off();
-    };
-  }, []);
-  const pinCount = Object.keys(settings?.mirrorPinRecords ?? {}).length;
-  /*
-   * 关开关时主进程会顺手把 pin 记录清空（这是需求），但那份清空发生在
-   * 设置落盘之后的钩子里 —— SETTINGS_SET 返回的是清空**之前**的快照。
-   * 所以这里存完再读一次，界面上的条数才会立刻归零。
-   */
-  const reloadSettings = async () => {
-    const s = await window.adbApi.getSettings();
-    if (s?.ok && s.data) setSettings(s.data);
-  };
-  const toggleBar = async (v: boolean) => {
-    await update({ mirrorBarEnabled: v });
-    await reloadSettings();
-  };
-  const clearPins = async () => {
-    const r = await call<MirrorBarState>(() => window.adbApi.clearMirrorPins(), {
-      successMessage: '已清除钉住记录',
-    });
-    if (r) setBarState(r);
-    // 记录存在 settings 里，清完要重新读一份，界面上的条数才会归零
-    await reloadSettings();
-  };
+  const toggleBar = (v: boolean) => update({ mirrorBarEnabled: v });
 
   const checkEnv = async () => {
     setChecking(true);
@@ -459,22 +428,6 @@ export default function SettingsPage() {
   const changeTheme = (t: 'light' | 'dark' | 'genshin' | 'glass' | 'arknights') => {
     applyTheme(t);
     update({ theme: t });
-  };
-
-  /**
-   * 恢复默认窗口尺寸（v1.1.16）。
-   *
-   * 主进程会退出最大化 → 居中 1280×860 → 把这份值写进记录。
-   * 这里刷一次状态并提示，让用户看到数字真的变了（而不是只听见一句话）。
-   */
-  const resetWinSize = async () => {
-    try {
-      await call(() => window.adbApi.winResetSize());
-      await refreshWinState();
-      toast('success', '窗口已恢复默认尺寸');
-    } catch (e) {
-      toast('error', '恢复默认尺寸失败', (e as Error).message);
-    }
   };
 
   /*
@@ -831,122 +784,6 @@ export default function SettingsPage() {
 
       </Card>
 
-      {/*
-        记录窗口大小（v1.1.16）。
-        放在「外观」后面：它同样是「界面长什么样」这一类偏好，紧挨着最自然。
-        默认收起（见 Conf/panels.json 的 settings.window）—— 基本是一次性设置，
-        调好就不会再动，不该占主流程的位置。
-
-        🔴 这里**不负责写盘**：拖动窗口时主进程自己记（resized / moved + debounce），
-           本卡片只做两件事 —— 显示当前尺寸、提供一个回到出厂的按钮。
-      */}
-      <Card
-        title="窗口"
-        collapsible
-        defaultOpen={windowOpen}
-      >
-        <div className="setting-line">
-          <span className="setting-line-label">记住窗口大小和位置</span>
-          <span className="spacer" />
-          <Switch
-            checked={!!settings.rememberWindowBounds}
-            onChange={(v) => update({ rememberWindowBounds: v })}
-            aria-label="记住窗口大小和位置"
-          />
-        </div>
-
-        <div className="setting-line">
-          <span className="setting-line-label">当前窗口</span>
-          <span className="spacer" />
-          <span className="text-dim" data-win-size="1">
-            {winState?.current
-              ? `${winState.current.width} × ${winState.current.height}${
-                  winState.current.maximized ? '（最大化）' : ''
-                }`
-              : '读取中…'}
-          </span>
-          <Button size="sm" variant="default" onClick={resetWinSize} data-win-reset="1">
-            恢复默认尺寸
-          </Button>
-        </div>
-
-        {/*
-          投屏窗口功能栏（v1.1.22）：挂在投屏窗口右侧的悬浮条，里面是 pin。
-          关掉 = 立刻解除 pin + 清空所有记录（需求原文），所以这里连记录一起管。
-        */}
-        <div className="setting-line" data-mirror-bar-line="1">
-          <span className="setting-line-label">投屏窗口功能栏</span>
-          <span className="spacer" />
-          <Switch
-            checked={!!settings.mirrorBarEnabled}
-            onChange={toggleBar}
-            aria-label="投屏窗口功能栏"
-          />
-        </div>
-
-        <div className="setting-line">
-          <span className="setting-line-label">钉住记录</span>
-          <span className="spacer" />
-          <span className="text-dim" data-mirror-pin-count="1">
-            {barState?.pinned ? '当前已钉住 · ' : ''}
-            {pinCount ? `${pinCount} 条` : '无'}
-          </span>
-          <Button
-            size="sm"
-            variant="default"
-            onClick={clearPins}
-            disabled={!pinCount && !barState?.pinned}
-            data-mirror-pin-clear="1"
-          >
-            清除钉住记录
-          </Button>
-        </div>
-
-      </Card>
-
-      {/*
-        导航增强（v1.1.27）：左侧功能栏拖拽排序 + 页面浮动小窗。
-        放在「窗口」之后、「关于」之前 —— 它同样是界面形态的设置，但不常改。
-
-        🔴 这个开关**不即时生效**：和它对外承诺的一致，点了只落盘，
-           本次启动继续按老形态跑（见 electron/services/nav-advanced.ts）。
-           所以界面上必须把「当前生效」和「下次启动」两件事同时说清楚，
-           否则用户点了开关发现没变化，会以为坏了。
-      */}
-      <Card title="导航增强" collapsible defaultOpen={navAdvancedOpen}>
-        <div className="setting-line" data-nav-adv-switch="1">
-          <span className="setting-line-label">拖拽排序与浮动小窗</span>
-          <span className="spacer" />
-          <Switch
-            checked={navAdv.persisted}
-            onChange={toggleNavAdv}
-            disabled={navBusy}
-            aria-label="导航增强"
-          />
-        </div>
-
-        <div className="setting-line">
-          <span className="setting-line-label">当前状态</span>
-          <span className="spacer" />
-          <span className="text-dim" data-nav-adv-effective={navAdv.effective ? '1' : '0'}>
-            本次启动{navAdv.effective ? '已开启' : '未开启'}
-            {navAdv.restartPending ? ` · 下次启动${navAdv.persisted ? '开启' : '关闭'}` : ''}
-          </span>
-        </div>
-
-        <Notice tone="accent">
-          开启后左侧功能栏可以拖动排序（也可 Alt+↑/↓）；把某个功能<b>拖到功能栏外面</b>松手，
-          它就会开成一个<b>独立的浮动小窗</b> —— 可以拖到屏幕上任何位置，甚至拖到主窗口外面。
-          小窗里能直接操作，也会和主界面实时同步。配置文件里的开关是 Conf\features.json 的
-          features.ui.navAdvanced，改完同样要重启。
-        </Notice>
-        {navAdv.restartPending && (
-          <Notice tone="warn">
-            开关已保存，<b>重启程序后生效</b>。设置页与配置文件里的值已同步为同一份。
-          </Notice>
-        )}
-      </Card>
-
       <Card
         title="关于"
         collapsible
@@ -1045,7 +882,7 @@ export default function SettingsPage() {
                   <span className={`env-dot ${it.ok ? 'ok' : 'bad'}`} />
                   <span className="env-name mono">{it.name}</span>
                   <span className="env-ver text-dim">
-                    {it.version ? `v${it.version}` : it.ok ? '已就绪' : it.message || '缺失'}
+                    {it.version ? `v${it.version}` : it.message || (it.ok ? '已就绪' : '缺失')}
                   </span>
                   {it.ok ? (
                     <Badge tone="success">正常</Badge>
@@ -1092,37 +929,31 @@ export default function SettingsPage() {
       {/*
         插入自动投屏（v1.1.9）。
         和上面的「开机自启动」是同一类东西（都在改变程序自身的运行方式），所以紧挨着放。
-        这一张**需要解释**：三重门槛（USB 真机 / 已授权 / 曾投屏成功过）和一个副作用
-        （关窗改为最小化到托盘）都不是一个开关名字能装下的 —— 所以默认展开把话说清楚，
-        但允许用户通过 Conf 把它收起（真正想做的是「整个入口藏掉」，见 features 的
-        settings.autoMirror）。
+        v1.1.30 起压成**一行**（用户要求）：标题即开关名，右边最多挂一个「清除已记录设备」，
+        原来那行副标题「插上 USB 就自动打开助手并投屏」删掉了 —— 名字本身已经说明白。
+        「整个入口藏掉」仍走 Conf/features.json 的 settings.autoMirror。
       */}
       {autoMirrorOn && (
-        <Card
-          collapsible
-          defaultOpen={autoMirrorOpen}
-          title="插入手机自动投屏"
-          subtitle="插上 USB 就自动打开助手并投屏"
-        >
-        <div className="setting-line">
-          <span className="setting-line-label">启用</span>
-          <span className="spacer" />
-          {mirroredCount > 0 && (
-            <button
-              type="button"
-              className="setting-link"
-              title="清空后，各设备都需要再手动投屏成功一次才会被自动投屏"
-              onClick={() => update({ mirroredSerials: [] })}
-            >
-              清除已记录设备（{mirroredCount}）
-            </button>
-          )}
-          <Switch
-            checked={!!settings.autoMirrorOnConnect}
-            onChange={(v) => update({ autoMirrorOnConnect: v })}
-            aria-label="插入手机自动投屏"
-          />
-        </div>
+        <Card>
+          <div className="setting-line">
+            <span className="setting-line-label setting-line-title">插入手机自动投屏</span>
+            <span className="spacer" />
+            {mirroredCount > 0 && (
+              <button
+                type="button"
+                className="setting-link"
+                title="清空后，各设备都需要再手动投屏成功一次才会被自动投屏"
+                onClick={() => update({ mirroredSerials: [] })}
+              >
+                清除已记录设备（{mirroredCount}）
+              </button>
+            )}
+            <Switch
+              checked={!!settings.autoMirrorOnConnect}
+              onChange={(v) => update({ autoMirrorOnConnect: v })}
+              aria-label="插入手机自动投屏"
+            />
+          </div>
         </Card>
       )}
 
@@ -1150,6 +981,19 @@ export default function SettingsPage() {
         </div>
       </Card>
 
+      {/* 手机通知镜像到 Windows（v1.1.29）：一行开关，和「开机自启动」同形态 */}
+      <Card>
+        <div className="setting-line">
+          <span className="setting-line-label setting-line-title">手机通知镜像到 Windows</span>
+          <span className="spacer" />
+          <Switch
+            checked={!!settings.notifyMirror}
+            onChange={(v) => update({ notifyMirror: v })}
+            aria-label="手机通知镜像到 Windows"
+          />
+        </div>
+      </Card>
+
       {/*
         检测崩溃自动 AI 分析日志（v1.1.14）。
         需求明确要求它是**设置页的最后一行**、且**只有开关、不写说明**，
@@ -1170,6 +1014,59 @@ export default function SettingsPage() {
           />
         </div>
       </Card>
+
+      {/*
+        窗口 / 导航增强（v1.1.30 重排）。
+        这两项都是「装完调一次就不再动」的低频设置，原来摆在外观后面 —— 一进设置页
+        就是它们，抢了主题那些常用项的注意力，所以整体挪到页面最下方，
+        并按用户要求压成**单行开关**：去掉「当前窗口尺寸 / 恢复默认尺寸」
+        「钉住记录 / 清除钉住记录」「当前状态」和那两段说明。
+
+        去掉的两个按钮各有替代路径，不是功能丢了：
+          · 恢复默认尺寸 → 关掉「记住窗口大小和位置」，下次启动就是居中默认尺寸；
+          · 清除钉住记录 → 关一下「投屏窗口功能栏」再打开，主进程会解除 pin 并清空记录。
+      */}
+      <Card>
+        <div className="setting-line" data-win-remember="1">
+          <span className="setting-line-label setting-line-title">记住窗口大小和位置</span>
+          <span className="spacer" />
+          <Switch
+            checked={!!settings.rememberWindowBounds}
+            onChange={(v) => update({ rememberWindowBounds: v })}
+            aria-label="记住窗口大小和位置"
+          />
+        </div>
+      </Card>
+
+      <Card>
+        <div className="setting-line" data-mirror-bar-line="1">
+          <span className="setting-line-label setting-line-title">投屏窗口功能栏</span>
+          <span className="spacer" />
+          <Switch
+            checked={!!settings.mirrorBarEnabled}
+            onChange={toggleBar}
+            aria-label="投屏窗口功能栏"
+          />
+        </div>
+      </Card>
+
+      {/*
+        导航增强（v1.1.27）：左侧功能栏拖拽排序 + 页面浮动小窗。
+        🔴 开关**不即时生效**：点了只落盘，本次启动继续按老形态跑
+           （见 electron/services/nav-advanced.ts），所以 toast 里必须说「重启程序后生效」。
+      */}
+      <Card>
+        <div className="setting-line" data-nav-adv-switch="1">
+          <span className="setting-line-label setting-line-title">导航增强</span>
+          <span className="spacer" />
+          <Switch
+            checked={navAdv.persisted}
+            onChange={toggleNavAdv}
+            disabled={navBusy}
+            aria-label="导航增强"
+          />
+        </div>
+      </Card>
     </>
   );
 }
@@ -1185,6 +1082,14 @@ export default function SettingsPage() {
  * 两条入口的关系要摆清楚：
  *   · 在线更新是**主路径**，但它依赖服务器 —— 服务器没就绪时「更新源未配置」是正常状态；
  *   · 「选择更新包…」是**兜底路径**，断网、内网隔离、临时内测包全靠它，永远保留。
+ *
+ * 🔴 v1.1.31：在线更新的确认与执行已经搬到 `components/UpdateDialog.tsx`（全局单例）。
+ *    这里点「更新」只是 `startUpdateFlow({ from, to })`，和左下角卡片的「更新」
+ *    完全同一条链路 —— 别再在面板里写第二套下载/确认逻辑，行为一分叉就会
+ *    「两处都能更新，但提示和步骤不一样」。
+ *    面板里保留的 `立即更新并重启` + 确认条，只服务**手动选的本地包**（pick）那条路。
+ *    信息行也不再展示「更新源」和「运行库指纹」：前者是发版方关心的，后者只在
+ *    更新包被拒时才有用，对升级没有决策价值（v1.1.31 用户要求去掉）。
  */
 const KIND_LABEL: Record<string, string> = {
   asar: '安装版（增量更新）',
@@ -1210,6 +1115,7 @@ function UpdatePanel() {
   const settings = useApp((s) => s.settings);
   const setSettings = useApp((s) => s.setSettings);
   const setUpdateAvailable = useApp((s) => s.setUpdateAvailable);
+  const startUpdateFlow = useApp((s) => s.startUpdateFlow);
 
   /*
    * 这张卡片的展开态是**受控**的（下面 ensureOpen 要在点「下载并更新」后自己摊开），
@@ -1222,14 +1128,12 @@ function UpdatePanel() {
   const [check, setCheck] = useState<UpdateCheckResult | null>(null);
   const [checking, setChecking] = useState(false);
   const [info, setInfo] = useState<UpdateInfo | null>(null);
-  const [busy, setBusy] = useState<'' | 'prepare' | 'download' | 'go'>('');
+  const [busy, setBusy] = useState<'' | 'prepare' | 'go'>('');
   const [confirming, setConfirming] = useState<null | 'apply' | 'rollback'>(null);
-  const [dl, setDl] = useState<UpdateDownloadProgress | null>(null);
   /*
-   * 卡片开合由这里托管（Card 的受控模式）：默认收起。
-   * 收起态里能点的按钮（「下载并更新」）点下去之后，进度条、确认框、「立即更新并重启」
-   * 全在收起区里 —— 用户看到的就是「点了没反应」。所以凡是会引出后续步骤的动作，
-   * 先 ensureOpen() 把卡片摊开（见 download / 收起态里的「立即更新并重启」）。
+   * 卡片开合由这里托管（Card 的受控模式），默认值来自 Conf。
+   * 收起态里也能点到「立即更新并重启」（标题行有快捷入口），但点了得先把卡片摊开，
+   * 否则确认条藏在收起区里 = 点了没反应（见 ensureOpen 的调用点）。
    */
   const [panelOpen, setPanelOpen] = useState(() => updatePanelDefaultOpen);
   /* Conf 是启动后异步到位的：到齐时把受控展开态对齐到配置里的默认值 */
@@ -1237,14 +1141,6 @@ function UpdatePanel() {
     setPanelOpen(updatePanelDefaultOpen);
   }, [updatePanelDefaultOpen]);
   const ensureOpen = () => setPanelOpen(true);
-
-  /*
-   * 左下角「更新」按钮交过来的动作（v1.1.15，见 components/layout.tsx 的 UpdateTip）。
-   * 置位后本面板要做三件事：展开 → 滚到视野里 → 检查并直接开始下载。
-   */
-  const updateIntent = useApp((s) => s.updateIntent);
-  const setUpdateIntent = useApp((s) => s.setUpdateIntent);
-  const panelRef = useRef<HTMLDivElement>(null);
 
   /**
    * 检查间隔的输入草稿（v1.1.15）。
@@ -1279,10 +1175,6 @@ function UpdatePanel() {
      * 这一次 silent —— 失败原因就摆在面板里，不用弹窗再打扰一遍。
      */
     void runCheck(false, true);
-
-    // 下载进度（主进程推送）
-    const off = window.adbApi.on(IPC.PUSH_UPDATE_DOWNLOAD, (p: UpdateDownloadProgress) => setDl(p));
-    return () => off();
     // 仅在挂载时执行一次
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -1331,82 +1223,6 @@ function UpdatePanel() {
       setChecking(false);
     }
   };
-
-  /**
-   * 在线下载（下载完的校验与替换，跟「选择更新包…」走同一条链路）。
-   *
-   * 参数可以显式传入：从「左下角卡片」那条路进来时，检查结果刚拿到手、还没落进
-   * `check` state（setState 是异步的），闭包里读 check 会读到上一轮的值。
-   */
-  const download = async (explicitPkg?: { url: string; sha256?: string }) => {
-    const pkg = explicitPkg ?? check?.latest?.pkg;
-    if (!pkg) return;
-    // 收起态点进来的：先把卡片摊开，进度与后续步骤才看得见
-    ensureOpen();
-    setBusy('download');
-    setDl(null);
-    setConfirming(null);
-    try {
-      const r = await window.adbApi.downloadUpdate(pkg.url, pkg.sha256);
-      if (!r?.ok) {
-        toast('error', '下载更新包失败', r?.error);
-        return;
-      }
-      const res = r.data as UpdateInfo;
-      setInfo(res);
-      if (res.ok) {
-        toast(
-          'success',
-          `更新包已就绪：v${ctx?.version} → v${res.manifest?.version}`,
-          res.warning,
-        );
-      } else {
-        toast('warn', '下载到的更新包不能用', res.reason);
-      }
-    } catch (e) {
-      toast('error', '下载更新包失败', (e as Error).message);
-    } finally {
-      setBusy('');
-      setDl(null);
-    }
-  };
-
-  const cancelDownload = async () => {
-    await window.adbApi.cancelUpdateDownload();
-    toast('info', '已取消下载');
-  };
-
-  /*
-   * 「左下角卡片 → 更新」这条路的落地（v1.1.15）。
-   *
-   * 三件事按顺序做：把卡片摊开 → 滚进视野 → 检查并**直接开始下载**。
-   * 用户点的就是「更新」，所以不能再让他去点一次「下载并更新」。
-   *
-   * 🔴 触发器是 store 里的 updateIntent，不是路由 state：
-   *    用户很可能本来就停在设置页，page 不会重新挂载，路由 state 也就不会变化。
-   * 🔴 一进来就把它清掉（消费语义）：否则从别的页面再切回设置页时，
-   *    这段逻辑会因为读到残留的 intent 又下载一遍。
-   */
-  useEffect(() => {
-    if (updateIntent !== 'download') return;
-    setUpdateIntent(null);
-    ensureOpen();
-    // 等展开后再滚：收起 → 展开会把后面的内容整体下推
-    requestAnimationFrame(() => panelRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
-
-    void (async () => {
-      const res = await runCheck(false, true);
-      const pkg = res?.ok && res.hasUpdate ? res.latest?.pkg : undefined;
-      if (!pkg) {
-        toast('info', '暂时没有可下载的更新包', res?.reason ?? `当前已是最新版本 v${res?.currentVersion ?? ''}`);
-        return;
-      }
-      // 包已经下好并校验过（info.ok）：直接停在「立即更新并重启」，别重复下载
-      if (info?.ok) return;
-      await download(pkg);
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [updateIntent]);
 
   const pick = async () => {
     const files = await call<string[]>(
@@ -1484,7 +1300,6 @@ function UpdatePanel() {
      * 卡片默认收起也要能拿到（收起只是视觉隐藏，DOM 一直在）。
      */
     <div
-      ref={panelRef}
       data-update-panel="1"
       data-update-kind={ctx?.kind ?? 'unknown'}
       data-update-check={checkState}
@@ -1525,15 +1340,27 @@ function UpdatePanel() {
               check?.latest?.pkg &&
               !info?.ok &&
               confirming !== 'apply' && (
+                /*
+                 * v1.1.31：这里不再自己下载，只把「确认更新」对话框叫起来 ——
+                 * 与左下角卡片的「更新」走同一条链路（同一个组件、同一句版本提示、
+                 * 同样的下载 → 交接 → 重启）。所以按钮文案也从「下载并更新」简化成「更新」。
+                 */
                 <Button
                   size="sm"
                   variant="primary"
-                  onClick={() => download()}
-                  loading={busy === 'download'}
+                  onClick={() =>
+                    startUpdateFlow({
+                      from: check.currentVersion ?? ctx?.version ?? __APP_VERSION__,
+                      to: check.latest!.version,
+                      critical: check.latest!.critical,
+                      notes: check.latest!.notes,
+                    })
+                  }
                   disabled={busyNow}
                   data-update-download="1"
+                  data-update-start="1"
                 >
-                  下载并更新
+                  更新
                 </Button>
               )}
             {/*
@@ -1573,17 +1400,13 @@ function UpdatePanel() {
           </div>
         ) : (
           <div className="col">
-          <div className="kv-list">
+          {/* 四行两列（v1.1.31）：去掉「更新源」「运行库指纹」后正好 4 条，
+              默认的 auto-fill 会排成 3+1，最后一条孤零零挂在第二行左边 */}
+          <div className="kv-list update-kv">
             <About k="当前版本" v={`v${ctx.version}`} />
             <About k="程序形态" v={KIND_LABEL[ctx.kind] ?? ctx.kind} />
-            <About
-              k="更新源"
-              v={check?.sourceDesc ?? (String(settings?.updateBaseUrl || '') ? '读取中…' : '未配置')}
-            />
             <About k="最近检查" v={check?.checkedAt || settings?.lastCheckAt || '尚未检查'} />
             <About k="运行时" v={`Electron ${ctx.electronVersion || '未知'}`} />
-            {/* 运行库指纹：更新包被「运行库不一致」拒掉时，拿它跟包里记录的一对就知道差在哪 */}
-            <About k="运行库指纹" v={ctx.runtimeHash ? `${ctx.runtimeHash.slice(0, 16)}…` : '—'} />
           </div>
 
           {/*
@@ -1683,28 +1506,6 @@ function UpdatePanel() {
                 {/* 有新版本但没提供本机形态的包（例如便携版只发了安装版增量包） */}
                 {!check.latest.pkg && <Notice tone="warn">{check.reason}</Notice>}
 
-                {busy === 'download' && (
-                  <div className="col" data-update-progress="1">
-                    <Progress value={dl?.percent ?? 0} />
-                    <div className="row" style={{ justifyContent: 'space-between' }}>
-                      <span className="text-dim">
-                        {dl?.phase === 'verify'
-                          ? '正在校验下载内容…'
-                          : dl
-                            ? `正在下载 ${fmtSize(dl.received)}${
-                                dl.total ? ` / ${fmtSize(dl.total)}` : ''
-                              }（${dl.percent}%）`
-                            : '正在连接更新源…'}
-                      </span>
-                      <Button variant="ghost" size="sm" onClick={cancelDownload}>
-                        取消下载
-                      </Button>
-                    </div>
-                    <div className="text-dim update-note">
-                      下载完成后会自动走一遍与本地包完全相同的校验，通过后才会出现「立即更新并重启」。
-                    </div>
-                  </div>
-                )}
               </div>
             )}
           </div>

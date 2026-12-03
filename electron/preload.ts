@@ -12,6 +12,15 @@ const IPC = {
   DEVICE_DETAIL: 'device:detail',
   DEVICE_CONNECT_TCP: 'device:connectTcp',
   DEVICE_DISCONNECT_TCP: 'device:disconnectTcp',
+  DEVICE_WIFI_DISCOVER: 'device:wifiDiscover',
+  DEVICE_WIFI_PAIR: 'device:wifiPair',
+  UI_DUMP: 'ui:dump',
+  PERF_SAMPLE: 'perf:sample',
+  PERF_RESET: 'perf:reset',
+  DEVFS_LIST: 'devfs:list',
+  DEVFS_MKDIR: 'devfs:mkdir',
+  DEVFS_RENAME: 'devfs:rename',
+  DEVFS_DELETE: 'devfs:delete',
   DEVICE_ADB_KILL: 'device:adbKill',
   DEVICE_ADB_START: 'device:adbStart',
   ENV_CHECK: 'env:check',
@@ -30,6 +39,7 @@ const IPC = {
   MIRROR_BAR_SET_PIN: 'mirrorBar:setPin',
   MIRROR_BAR_CLEAR_PINS: 'mirrorBar:clearPins',
   MIRROR_BAR_SET_AIRPLANE: 'mirrorBar:setAirplane',
+  MIRROR_BAR_REENTER: 'mirrorBar:reenter',
   FILE_PUSH: 'file:push',
   FILE_PULL: 'file:pull',
   FILE_PICK: 'file:pick',
@@ -69,6 +79,7 @@ const IPC = {
   APP_LAUNCH: 'app:launch',
   APP_EXTRACT_APK: 'app:extractApk',
   APP_SET_ENABLED: 'app:setEnabled',
+  APP_PERM_SET: 'app:permSet',
 
   /* 常用应用（v1.0.1） */
   APP_FAVORITE_LIST: 'app:favoriteList',
@@ -275,6 +286,8 @@ const api = {
   deviceDetail: (serial: string) => invoke(IPC.DEVICE_DETAIL, serial),
   connectTcp: (address: string) => invoke(IPC.DEVICE_CONNECT_TCP, address),
   disconnectTcp: (address: string) => invoke(IPC.DEVICE_DISCONNECT_TCP, address),
+  wifiDiscover: () => invoke(IPC.DEVICE_WIFI_DISCOVER),
+  wifiPair: (address: string, code: string) => invoke(IPC.DEVICE_WIFI_PAIR, address, code),
   adbStart: () => invoke(IPC.DEVICE_ADB_START),
   adbKill: () => invoke(IPC.DEVICE_ADB_KILL),
 
@@ -314,6 +327,8 @@ const api = {
   clearMirrorPins: () => invoke(IPC.MIRROR_BAR_CLEAR_PINS),
   /** 一键开关手机飞行模式（v1.1.28）：true = 开，false = 关 */
   setMirrorAirplane: (on: boolean) => invoke(IPC.MIRROR_BAR_SET_AIRPLANE, on),
+  /** 重进当前前台应用（v1.1.33）：soft = 切后台再回前台，hard = 杀进程冷启动 */
+  reenterMirrorApp: (mode: 'soft' | 'hard') => invoke(IPC.MIRROR_BAR_REENTER, mode),
 
   /* 文件 */
   pickFiles: (multi = true, filters?: any[]) => invoke(IPC.FILE_PICK, multi, filters),
@@ -322,6 +337,21 @@ const api = {
     invoke(IPC.FILE_PUSH, serial, paths, remoteDir),
   pullFiles: (serial: string | undefined, remotePaths: string[], localDir: string) =>
     invoke(IPC.FILE_PULL, serial, remotePaths, localDir),
+
+  /* 控件树（v1.1.29） */
+  dumpUi: (serial?: string) => invoke(IPC.UI_DUMP, serial),
+
+  /* 性能采样（v1.1.29） */
+  perfSample: (serial: string | undefined, pkg?: string) => invoke(IPC.PERF_SAMPLE, serial, pkg),
+  perfReset: (serial?: string) => invoke(IPC.PERF_RESET, serial),
+
+  /* 设备文件管理器（v1.1.29） */
+  devfsList: (serial: string | undefined, path: string) => invoke(IPC.DEVFS_LIST, serial, path),
+  devfsMkdir: (serial: string | undefined, path: string) => invoke(IPC.DEVFS_MKDIR, serial, path),
+  devfsRename: (serial: string | undefined, from: string, to: string) =>
+    invoke(IPC.DEVFS_RENAME, serial, from, to),
+  devfsDelete: (serial: string | undefined, paths: string[]) =>
+    invoke(IPC.DEVFS_DELETE, serial, paths),
   reveal: (path: string) => invoke(IPC.FILE_REVEAL, path),
   openPath: (path: string) => invoke(IPC.FILE_OPEN, path),
 
@@ -445,6 +475,9 @@ const api = {
     invoke(IPC.APP_EXTRACT_APK, serial, pkg, localDir),
   setAppEnabled: (serial: string | undefined, pkg: string, enabled: boolean) =>
     invoke(IPC.APP_SET_ENABLED, serial, pkg, enabled),
+  /* 授予 / 撤销单个运行时权限（v1.1.29）：可逆，界面上点一下就切换 */
+  setAppPermission: (serial: string | undefined, pkg: string, permission: string, grant: boolean) =>
+    invoke(IPC.APP_PERM_SET, serial, pkg, permission, grant),
 
   /* 常用应用（v1.0.1） */
   favoriteApps: () => invoke(IPC.APP_FAVORITE_LIST),

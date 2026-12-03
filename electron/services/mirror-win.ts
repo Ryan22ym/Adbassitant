@@ -55,6 +55,15 @@ export interface MirrorWinState {
   minimized: boolean;
   /** 代理自己记的 pin 状态（置顶 + 锁矩形） */
   pinned: boolean;
+  /**
+   * 窗口**真实**的 WS_EX_TOPMOST（v1.1.31）。
+   *
+   * 🔴 跟 pinned 是两回事：pin 期间由 Enforce 每 30ms 维持这一位，解除后按窗口
+   *    原来的状态还原；此外别的程序也可能把投屏窗口置顶。功能栏要跟着**真实层级**
+   *    走，只认 pinned 就会出现「投屏浮在最上面、右边那条按钮被全屏页盖住」。
+   *    （实测本机 scrcpy 3.1 的 `--always-on-top` 不生效，见 mirror-bar.ts 版本头 ⑨。）
+   */
+  topmost: boolean;
   /** 物理像素（SetProcessDPIAware 之后 GetWindowRect 的真实值） */
   rect: MirrorWinRect;
 }
@@ -89,6 +98,8 @@ public static class MirrorWinAgent
 {
     const int GWL_EXSTYLE = -20;
     const long WS_EX_TOPMOST  = 0x00000008L;
+    /* GetWindow 的取邻居方向：GW_HWNDPREV = Z 序里在它**上面**那个窗口 */
+    const uint GW_HWNDPREV = 3;
     const int SW_RESTORE = 9;
     /* 旋转后「先跟随再上锁」的跟随期（ms）—— 见 Settling() */
     const int SETTLE_MS = 500;
@@ -106,12 +117,15 @@ public static class MirrorWinAgent
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint cmd);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowLongW(IntPtr h, int idx);
     [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr h);
     [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
     [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
 
     static IntPtr _target = IntPtr.Zero;
+    /* 功能栏窗口句柄（0 = 没有）。代理每轮把它插到 _target 正上方，见 RaiseBar */
+    static IntPtr _bar = IntPtr.Zero;
     static uint _pid;
     static string _cmdPath;
     static string _cmdSeen = "";
@@ -127,7 +141,7 @@ public static class MirrorWinAgent
     static int _settleStable;
     static RECT _settlePrev;
     static int _lastL = int.MinValue, _lastT, _lastR, _lastB;
-    static int _lastVis = -1, _lastMin = -1, _lastPin = -1, _lastHwnd = -1;
+    static int _lastVis = -1, _lastMin = -1, _lastPin = -1, _lastHwnd = -1, _lastTop = -1;
     static int _badTicks;
 
     static StreamWriter _out;
@@ -164,7 +178,38 @@ public static class MirrorWinAgent
             return;
         }
         if (_pinned) Enforce();
+        RaiseBar();
         Emit();
+    }
+
+    /*
+     * 把功能栏插到投屏窗口的**正上方一层**（v1.1.32）。
+     *
+     * 🔴 为什么不能只在 Electron 侧 moveTop：那会把功能栏抬到所有普通窗口之上，
+     *    投屏窗口被别的应用压住时按钮还飘在最上面 —— 那正是 v1.1.23 被投诉的样子。
+     *    插在投屏窗口正上方 = 跟着它所在的**那一条层带**走：投屏在最前面，按钮就在
+     *    最前面；投屏被全屏页/浏览器压住，按钮也一起沉下去。
+     *    小杨 2026-11-26 录像里的症状：投屏窗口拖到 Chrome 上面，右边那条按钮整条
+     *    不见了（被 Chrome 盖住），因为功能栏是普通窗口、从来没有跟着投屏抬过。
+     *
+     * 功能栏自己已经是置顶层时直接跳过 —— 那条路由 Electron 侧的 moveTop 兜
+     * （SET 后 Z 序会被别的置顶窗插队，见 mirror-bar.ts 的 syncTopmost）。
+     */
+    static void RaiseBar()
+    {
+        if (_bar == IntPtr.Zero || !IsWindow(_bar) || !IsWindowVisible(_bar)) return;
+        if (!IsWindowVisible(_target) || IsIconic(_target)) return;
+        if ((GetWindowLongW(_bar, GWL_EXSTYLE) & (int)WS_EX_TOPMOST) != 0) return;
+        /*
+         * 🔴 顺序别写反：SetWindowPos 的第二参是「排在它**后面**的那个窗口」。
+         *    传 _target 等于把功能栏放到投屏窗口**下面**（第一次就写错了，回归里
+         *    看到 mirror=43 / bar=44）。要的是「正上方一层」，得先取投屏窗口
+         *    此刻正上方那个窗口（GW_HWNDPREV），把功能栏插到它后面。
+         *    prev 为 0 = 投屏窗口本身就是最上面那个 → 传 0（HWND_TOP）正好。
+         */
+        IntPtr prev = GetWindow(_target, GW_HWNDPREV);
+        if (prev == _bar) return;
+        SetWindowPos(_bar, prev, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     }
 
     /* pin 期间把窗口按回锁定矩形；旋转（宽高比类别变了）视为合法变化，接受并重新锁定 */
@@ -289,6 +334,11 @@ public static class MirrorWinAgent
             {
                 /* 只是把当前状态立刻吐一次 */
             }
+            else if (verb == "BAR" && p.Length >= 2)
+            {
+                /* 功能栏窗口句柄：0 = 拆掉（功能栏窗口销毁 / 停止投屏时） */
+                _bar = new IntPtr(long.Parse(p[1]));
+            }
             else
             {
                 ok = false;
@@ -371,23 +421,27 @@ public static class MirrorWinAgent
     static void Emit()
     {
         int hwnd = _target == IntPtr.Zero ? 0 : _target.ToInt32();
-        int vis = 0, min = 0;
+        int vis = 0, min = 0, top = 0;
         RECT r; r.L = r.T = r.R = r.B = 0;
         if (_target != IntPtr.Zero && IsWindow(_target))
         {
             vis = IsWindowVisible(_target) ? 1 : 0;
             min = IsIconic(_target) ? 1 : 0;
+            /* 真实置顶位（WS_EX_TOPMOST）—— 功能栏靠它判断"投屏在最上层"，
+               跟代理自己的 _pinned 无关：scrcpy 的 --always-on-top 也会置这一位 */
+            top = (GetWindowLongW(_target, GWL_EXSTYLE) & (int)WS_EX_TOPMOST) != 0 ? 1 : 0;
             GetWindowRect(_target, out r);
         }
         int pin = _pinned ? 1 : 0;
         if (hwnd == _lastHwnd && vis == _lastVis && min == _lastMin && pin == _lastPin
+            && top == _lastTop
             && r.L == _lastL && r.T == _lastT && r.R == _lastR && r.B == _lastB)
         {
             return;
         }
-        _lastHwnd = hwnd; _lastVis = vis; _lastMin = min; _lastPin = pin;
+        _lastHwnd = hwnd; _lastVis = vis; _lastMin = min; _lastPin = pin; _lastTop = top;
         _lastL = r.L; _lastT = r.T; _lastR = r.R; _lastB = r.B;
-        _out.WriteLine("S|" + hwnd + "|" + vis + "|" + min + "|" + pin + "|"
+        _out.WriteLine("S|" + hwnd + "|" + vis + "|" + min + "|" + pin + "|" + top + "|"
             + r.L + "|" + r.T + "|" + r.R + "|" + r.B);
     }
 
@@ -461,17 +515,18 @@ ${csharp}
 
 /** 把一行状态解析成 MirrorWinState；解析不了返回 null */
 function parseState(line: string): MirrorWinState | null {
-  // S|hwnd|vis|min|pin|L|T|R|B
+  // S|hwnd|vis|min|pin|top|L|T|R|B
   const p = line.split('|');
-  if (p.length < 9 || p[0] !== 'S') return null;
+  if (p.length < 10 || p[0] !== 'S') return null;
   const n = p.slice(1).map((v) => parseInt(v, 10));
   if (n.some((v) => !Number.isFinite(v))) return null;
-  const [, vis, min, pin, L, T, R, B] = n;
+  const [, vis, min, pin, top, L, T, R, B] = n;
   return {
     hwnd: n[0],
     visible: !!vis,
     minimized: !!min,
     pinned: !!pin,
+    topmost: !!top,
     rect: { x: L, y: T, width: Math.max(0, R - L), height: Math.max(0, B - T) },
   };
 }
@@ -658,6 +713,19 @@ export function lockMirrorWin(rect: MirrorWinRect): boolean {
 /** 让代理立刻吐一次状态（窗口刚建好、还没到下一个 tick 时用） */
 export function queryMirrorWin(): void {
   send('QUERY');
+}
+
+/**
+ * 把功能栏窗口的句柄交给代理（v1.1.32）。
+ *
+ * 🔴 代理靠它每 30ms 把功能栏插到投屏窗口**正上方一层**（见 C# 的 RaiseBar）。
+ *    这才是「投屏窗口看得见 → 功能栏一定看得见」的保证：功能栏是独立窗口，
+ *    Electron 侧只能整体置顶/取消置顶，做不出「只比投屏高一层」。
+ *    hwnd 传 0 = 注销（功能栏窗口销毁 / 停止投屏）。
+ */
+export function setMirrorBarHwnd(hwnd: number): boolean {
+  if (!current) return false;
+  return send('BAR', [hwnd || 0]);
 }
 
 /** 调试用：看看命令文件还在不在（回归脚本会读） */

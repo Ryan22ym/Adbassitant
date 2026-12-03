@@ -42,7 +42,13 @@ const GEOM = `(() => {
     const b = el.getBoundingClientRect();
     return { top: Math.round(b.top), bottom: Math.round(b.bottom), h: Math.round(b.height) };
   };
-  const page = q('.page');
+  /*
+   * 🔴 必须取 **is-active** 那一个 .page。
+   * v1.1.28 起所有页面常驻（keep-alive），document.querySelector('.page') 会命中
+   * 第一个「闲置」页面（设备页），它的 scrollHeight 与 Logcat 无关 ——
+   * 实测设备页比视口高 123px，于是 pageScroll 永远读成 123，B3/C7/E2 集体误判。
+   */
+  const page = q('.page.is-active') || q('.page');
   const view = q('.logcat-view');
   const spacer = q('.log-spacer');
   return {
@@ -135,13 +141,14 @@ app.whenReady().then(async () => {
 
   /* ---- 2. 过滤面板开合（曾经把底栏顶出去的那个最坏情况）---- */
   // 先确保是「收起」态，拿到干净的基线（配置里可能默认就是展开的）
+  // 选择器要限定在 .logcat-card 内：keep-alive 之后设备页的卡片也带 .card-extra
   if (a.filterOpen) {
-    await click(win, '.card-extra .btn');
+    await click(win, '.logcat-card .card-extra .btn');
     await sleep(500);
   }
   const closed = await read(win);
   ok(!closed.filterOpen, 'B0 过滤面板已收起（基线）', `filterOpen=${closed.filterOpen}`);
-  await click(win, '.card-extra .btn');
+  await click(win, '.logcat-card .card-extra .btn');
   await sleep(600);
   const b = await read(win);
   ok(b.filterOpen, 'B1 过滤面板已展开（最坏情况）', `filterOpen=${b.filterOpen}`);
@@ -225,11 +232,11 @@ app.whenReady().then(async () => {
   await sleep(900);
 
   /* ---- 6. 卡片收起：不该被拉成一整屏空白 ---- */
-  await click(win, '.card-head');
+  await click(win, '.logcat-card .card-head');
   await sleep(500);
   const f = await read(win);
   ok(!!f.card && f.card.h < 200, 'F1 卡片收起态不被拉伸（不留一大片空白卡片）', `cardH=${f.card?.h}`);
-  await click(win, '.card-head');
+  await click(win, '.logcat-card .card-head');
   await sleep(500);
   const g = await read(win);
   ok(!!g.card && g.card.h > 300, 'F2 再展开又吃满高度', `cardH=${g.card?.h}`);

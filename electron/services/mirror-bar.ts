@@ -5,12 +5,38 @@
  *   ① 投屏窗口右侧挂一条功能栏，第一个按钮是 pin —— 钉住后投屏窗口压在所有
  *      窗口之上、位置与大小都锁死；再点一次解除并**恢复原状**；
  *   ② 预留以后接别的功能（这一版不做，代码里留插槽）；
- *   ③ 断连 / 下次投屏要记住 pin 状态与位置尺寸，**按机型分开记**；
+ *   ③ 断连 / 下次投屏记住窗口**位置尺寸**，按机型分开记；
  *   ④ 横屏、竖屏**各记一份**；
+ *   ⑧ **pin 状态不跨投屏保留**（v1.1.30，小杨 2026-11-24 报的 bug）：钉住之后退出
+ *      投屏、再投回来，以前会按记录把窗口重新置顶 + 锁死，而功能栏的 pinned 没跟着
+ *      更新（restorePin 里漏了 emitChange）→ 界面显示未 pin、窗口实际还钉着。
+ *      pin 是临时状态，每次重新投屏一律从「未 pin」开始，只还原位置尺寸；
  *   ⑤ 默认开，设置页能单独关（关掉 = 解除 pin + 清空全部记录）；
  *   ⑥ 功能栏只在**拖动投屏窗口时**或**鼠标靠近**时出现，静置后自己淡出。
  *   ⑦ 第二个按钮：一键开关手机飞行模式（v1.1.28）—— 点一次开，再点一次关。
  *      开着时按钮点亮，状态每 6s 从手机读一次（用户也可能在手机上手动改）。
+ *   ⑨ **层级跟着投屏窗口的真实状态走**（v1.1.31，小杨 2026-11-26 报的 bug）：
+ *      以前只有 `pinned` 才把功能栏抬到置顶层，而置顶是同一带里的**相对顺序** ——
+ *      另一个置顶窗（全屏播放器/全屏网页/游戏）被激活就插到功能栏前面，
+ *      投屏窗口那边代理每 30ms 自检重抬所以还好，功能栏只设过一次就被整条盖住。
+ *      现在：want = 投屏窗口可见 &&（pin 过 || 代理上报的**真实** WS_EX_TOPMOST），
+ *      并且置顶期间周期性重新抬 Z 序。
+ *      真实的 WS_EX_TOPMOST 那一支同时兜住「别的程序/scrcpy 自己把投屏窗口置顶」。
+ *      ⚠️ 实测本机 scrcpy 3.1 + SDL 2.30.10 的 `--always-on-top` 不生效（置顶位落在
+ *      SDL 那个 0x0 的 IME 辅助窗上），所以投屏页那个「投屏窗口置顶」开关目前等于没开。
+ *   ⑩ **普通层也要贴在投屏窗口正上方**（v1.1.32，小杨 2026-11-26 第二次报障，
+ *      录屏里投屏窗口拖到 Chrome 上面，右边那条按钮整条不见了）：
+ *      ⑨ 只解决了「投屏窗口置顶」这一种情况。投屏窗口没置顶时功能栏还是普通窗口，
+ *      被任何普通窗口（浏览器、资源管理器）一盖就没了 —— 拖到别的窗口上面就点不到。
+ *      现在把功能栏的窗口句柄交给 Win32 代理（mirror-win.ts 的 RaiseBar），
+ *      代理每 30ms 用 `SetWindowPos(HWND_BAR, HWND_MIRROR)` 把功能栏插到投屏窗口
+ *      **正上方一层**：投屏在前它就在前，投屏被别的窗口压住它也跟着沉下去。
+ *      这比「可见就置顶」精确 —— 后者正是 v1.1.23 被投诉的「悬浮栏压在所有应用上」。
+ *      功能栏自己已经在置顶层时代理跳过，那条路仍由 syncTopmost 的 moveTop 兜。
+ *   ⑪ 最上面两个按钮：重进 / 强重进（v1.1.33，小杨 2026-12-03）——
+ *      「重进」把当前前台应用切到后台再拉回来（HOME → monkey，热启动）；
+ *      「强重进」先 force-stop 杀进程再拉起来（冷启动）。
+ *      两者都复用设备行「快捷动作」的 homeReturn / restart，目标取当前前台应用。
  *
  * 🔴 为什么要单开一个 Electron 窗口：scrcpy 是别的进程的窗口，HTML 画不进去。
  *    功能栏只能是「一个透明无边框小窗，贴在它右边的空白处，跟着它走」。
@@ -35,8 +61,9 @@ import { log, runAdb } from './adb';
 import { getSettings, saveSettings } from './settings';
 import {
   onMirrorWinState,
-  pinMirrorWin,
+  moveMirrorWin,
   pinMirrorWinHere,
+  setMirrorBarHwnd,
   startMirrorWin,
   stopMirrorWin,
   unpinMirrorWin,
@@ -49,17 +76,20 @@ import type {
   MirrorPinRecord,
   MirrorPinRecordMap,
 } from '../../shared/types';
+import { QUICK_TARGET_FOREGROUND } from '../../shared/types';
+import { runQuickAction } from './quick-actions';
 
 /** 功能栏宽度（DIP）—— 44 的按钮 + 两侧各 6 的留白 */
 const BAR_WIDTH_DIP = 56;
 /**
  * 每个功能按钮占的高度（DIP）。
- * 现在两项：pin（下）+ 飞行模式（上），窗口高度和竖排布局自动跟着 BAR_SLOTS 走。
+ * 现在四项（v1.1.33）：重进 + 强重进（上）+ 飞行模式 + pin（下），
+ * 窗口高度和竖排布局自动跟着 BAR_SLOTS 走。
  * 以后再加别的功能：只改 BAR_SLOTS，窗口高度、CSS 的 gap 都不用动
  * （`.mbar` 是 flex column + justify-center，多一个按钮就往下排一格）。
  */
 const BAR_SLOT_DIP = 56;
-const BAR_SLOTS = 2;
+const BAR_SLOTS = 4;
 const BAR_HEIGHT_DIP = BAR_SLOT_DIP * BAR_SLOTS;
 
 /** 飞行模式状态的轮询间隔（ms）—— 用户可能在手机上手动改，按钮得跟上 */
@@ -71,6 +101,19 @@ const REVEAL_MS = 1400;
 const TICK_MS = 60;
 /** pin 期间窗口几何变化的落盘防抖（ms） */
 const SAVE_DEBOUNCE_MS = 700;
+/**
+ * 投屏窗口「刚还置顶着」的宽限窗口（ms）。
+ * scrcpy/SDL 每次改窗口都会顺手抹掉 WS_EX_TOPMOST，代理 30ms 内补回来；
+ * 没这层宽限的话，功能栏会跟着一掉一抬地闪。
+ */
+const TOPMOST_HOLD_MS = 400;
+/**
+ * 跟随置顶期间，最长隔这么久重新抬一次 Z 序（ms）。
+ * 🔴 置顶不是一个绝对层，而是同一条带里的**相对顺序**：另一个置顶窗口被激活
+ *    （全屏播放器、全屏网页、游戏）就会插到我们上面，把整条功能栏盖住。
+ *    所以不能只在 pinned 变化的那一拍设一次，得周期性重新 SetWindowPos。
+ */
+const TOP_REASSERT_MS = 400;
 
 let barWin: BrowserWindow | null = null;
 /** 当前代理盯着的 scrcpy pid（0 = 没挂） */
@@ -83,6 +126,13 @@ let orientation: MirrorOrientation | null = null;
 let lastRect: MirrorWinRect | null = null;
 /** 投屏窗口当前是否真的显示着（隐藏期间不要去 pin，见 maybeApplyRecord） */
 let lastVisible = false;
+/**
+ * 投屏窗口此刻是否**真的**置顶（代理上报的 WS_EX_TOPMOST，v1.1.31）。
+ * 跟 `pinned` 不同：scrcpy 带 `--always-on-top` 时 pinned 是 false 但窗口在最上层。
+ */
+let mirrorTopmost = false;
+/** 最近一次「看到投屏窗口置顶」的时刻（配合 TOPMOST_HOLD_MS 抹掉抖动） */
+let mirrorTopmostAt = 0;
 /** 手机当前飞行模式状态（按钮点亮态；真值以手机读回来的为准） */
 let airplane = false;
 /** 切换飞行模式时禁止并发（连点两下会互相打架） */
@@ -90,10 +140,14 @@ let airplaneBusy = false;
 let airplaneTimer: NodeJS.Timeout | null = null;
 /** 上一次「该露脸」的时刻：拖动窗口、鼠标靠近、点按钮都会刷新它 */
 let revealedAt = 0;
+/** 重进 / 强重进正在跑（连点两下会互相对打：一个刚 force-stop 完，另一个又去 monkey） */
+let reenterBusy = false;
 /** 功能栏当前是不是可见（避免每 tick 都调 setOpacity） */
 let barVisible = false;
-/** 功能栏窗口当前有没有被我们设成置顶（跟 pinned 同步，见 syncTopmost） */
+/** 功能栏窗口当前有没有被我们设成置顶（跟「投屏窗口的真实层级」同步，见 syncTopmost） */
 let barTopmost = false;
+/** 上一次把功能栏抬到置顶层的时刻（TOP_REASSERT_MS 节流用） */
+let topRaisedAt = 0;
 /** 本次投屏已经「自动露过一次脸」——只露这一次，用来告诉用户这里有东西 */
 let revealedOnce = false;
 
@@ -185,9 +239,14 @@ function usable(r: MirrorPinRecord): boolean {
   });
 }
 
+/**
+ * 记一条「机型 + 方向」的窗口几何。
+ *
+ * 🔴 v1.1.30 起这条记录**只剩几何**：`pinned` 恒写 false，恢复端也不再读它
+ *    （版本头 ③）。保留这个字段只是为了让老的 settings.json 还能原样通过类型检查。
+ */
 function saveRecord(
   rect: MirrorWinRect | null,
-  isPinned: boolean,
   /* 显式指定方向：旋转那一刻要写的是**旧**方向，不能读全局 orientation */
   ori: MirrorOrientation | null = orientation,
 ) {
@@ -196,7 +255,7 @@ function saveRecord(
   if (!k) return;
   const map: MirrorPinRecordMap = { ...records() };
   map[k] = {
-    pinned: isPinned,
+    pinned: false,
     x: Math.round(rect.x),
     y: Math.round(rect.y),
     width: Math.round(rect.width),
@@ -210,7 +269,7 @@ function scheduleSave() {
   if (saveTimer) clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     saveTimer = null;
-    if (pinned) saveRecord(lastRect, true);
+    if (pinned) saveRecord(lastRect);
   }, SAVE_DEBOUNCE_MS);
 }
 
@@ -257,6 +316,7 @@ function ensureWindow(): BrowserWindow | null {
    *    都被它挡一块，像是程序粘在了最上层。层级改由 syncTopmost 跟着 pin 走。
    */
   barTopmost = false;
+  topRaisedAt = 0;
   win.setAlwaysOnTop(false);
 
   /*
@@ -282,6 +342,17 @@ function ensureWindow(): BrowserWindow | null {
 
   barWin = win;
   barVisible = false;
+  /*
+   * 把句柄交给 Win32 代理，让它每 30ms 把功能栏插到投屏窗口正上方一层（v1.1.32）。
+   * 拿不到句柄不影响主流程，只是少这一层跟随（退回成「只有置顶才跟」的老样子）。
+   */
+  try {
+    const buf = win.getNativeWindowHandle();
+    const hwnd = buf.length >= 8 ? Number(buf.readBigUInt64LE(0)) : buf.readUInt32LE(0);
+    setMirrorBarHwnd(hwnd);
+  } catch {
+    /* ignore */
+  }
   return win;
 }
 
@@ -290,6 +361,9 @@ function destroyWindow() {
   const w = barWin;
   barWin = null;
   barVisible = false;
+  barTopmost = false;
+  topRaisedAt = 0;
+  setMirrorBarHwnd(0);
   try {
     if (!w.isDestroyed()) w.destroy();
   } catch {
@@ -326,23 +400,62 @@ function placeWindow(rect: MirrorWinRect) {
 }
 
 /**
- * 功能栏窗口的置顶层级跟着 pin 走（v1.1.23）。
+ * 功能栏此刻**该不该**待在置顶层（v1.1.31）。
  *
- * 语义要求和投屏窗口一致：
- *   · 未 pin：普通窗口层级 —— 别的应用盖上来它就跟着沉到下面，
- *     pin 按钮不会浮在别人的窗口上；
- *   · pin 住：跟投屏窗口一起浮到最上层，不然被盖住就点不到了。
+ * 三件事必须同时成立：
+ *   ① 投屏窗口**可见**（最小化了就不该有悬浮按钮飘在别人桌面）—— 需求「隐藏时正确隐藏」；
+ *   ② 投屏窗口**在最上层**：pin 是我们自己钉的；`mirrorTopmost` 是代理读出来的
+ *      WS_EX_TOPMOST（pin 期间由 Enforce 维持，也可能是别的程序把它置顶）。
+ *      只看 `pinned` 正是这次 bug 的根：窗口明明在最上层，功能栏却还留在普通层
+ *      → 被全屏页整条盖住；
+ *   ③ 掉置顶要能容忍一两拍（TOPMOST_HOLD_MS）：SDL 改窗口时会把置顶位抹掉，
+ *      代理 30ms 后补回来，没这层宽限会跟着闪。
+ */
+function wantTopmost(): boolean {
+  if (!lastVisible) return false;
+  if (pinned) return true;
+  return mirrorTopmost || Date.now() - mirrorTopmostAt < TOPMOST_HOLD_MS;
+}
+
+/**
+ * 功能栏窗口的置顶层级跟着**投屏窗口**的真实层级走（v1.1.23 起，v1.1.31 补全）。
  *
- * 调用点：每 60ms 的 tick（兜底，覆盖「代理上报 pinned 变化」等异步路径）、
- * pinned 每次真正变化的地方（状态立刻跟上，不用等下一拍）。
- * 内部比对上次结果，重复调用等于空转，不会每帧都去调 Win32。
+ * 语义：
+ *   · 投屏窗口不在最上层 / 已隐藏：普通窗口层级 —— 别的应用盖上来它就跟着沉下去，
+ *     pin 按钮不会永远浮在别人的窗口上面（v1.1.23 的诉求，别改回去）；
+ *   · 投屏窗口在最上层（pin 过，或置顶位本来就在）：跟着浮到置顶层，
+ *     并且**周期性重新抬一次**。置顶是同一条带内的相对顺序，别的置顶窗被激活
+ *     就插到我们前面；投屏窗口那边代理每 30ms 自检重抬，功能栏不重抬的话就成了
+ *     「投屏看得见、按钮被全屏页盖住」—— 这次报的 bug 就是这个。
+ *
+ * 调用点：每 60ms 的 tick（兜底）、状态里置顶/可见/方向变化处（立刻跟上，不等下一拍）。
+ * 内部比对上次结果 + 节流，重复调用不会每帧都去调 Win32。
  */
 function syncTopmost() {
   const win = barWin;
   if (!win || win.isDestroyed()) return;
-  if (barTopmost === pinned) return;
-  barTopmost = pinned;
-  win.setAlwaysOnTop(pinned, pinned ? 'pop-up-menu' : 'normal');
+  const now = Date.now();
+
+  if (!wantTopmost()) {
+    if (!barTopmost) return;
+    barTopmost = false;
+    topRaisedAt = 0;
+    win.setAlwaysOnTop(false);
+    return;
+  }
+
+  // 已经是置顶、且 OS 那边没被抹掉、又没过节流窗口 → 空转
+  if (barTopmost && win.isAlwaysOnTop() && now - topRaisedAt < TOP_REASSERT_MS) return;
+  const wasTopmost = barTopmost && win.isAlwaysOnTop();
+  barTopmost = true;
+  topRaisedAt = now;
+  if (!wasTopmost) win.setAlwaysOnTop(true, 'pop-up-menu');
+  /*
+   * 🔴 已经置顶也要再抬一次 Z 序（moveTop 是 SetWindowPos(HWND_TOP) + NOACTIVATE）：
+   *    setAlwaysOnTop 在「层级没变」时可能直接返回，而另一个置顶窗被激活已经插到
+   *    我们前面了 —— 只调它等于什么都没做，功能栏仍旧被全屏页盖着。
+   */
+  win.moveTop();
 }
 
 /** 显隐判断：光标靠近 or 刚拖过/刚点过 → 显示；否则淡出 */
@@ -381,14 +494,19 @@ function aspectClose(a: MirrorWinRect, b: MirrorWinRect): boolean {
   return Math.abs(ra - rb) / Math.max(ra, rb) < 0.12;
 }
 
-/** 按记录把窗口钉回去（只用于「恢复上次的 pin」） */
-function restorePin(rec: MirrorPinRecord) {
+/** 按记录把窗口摆回去（**只还原位置尺寸，绝不 pin**） */
+function restoreRect(rec: MirrorPinRecord) {
   if (!usable(rec)) return;
   const rect: MirrorWinRect = { x: rec.x, y: rec.y, width: rec.width, height: rec.height };
-  if (!pinMirrorWin(rect)) return;
-  pinned = true;
-  syncTopmost();
-  log('info', '投屏', `已恢复上次的投屏窗口位置（${model || serial} · ${orientation}）`);
+  /*
+   * 🔴 这里以前是 pinMirrorWin（置顶 + 锁死），v1.1.30 改成 moveMirrorWin：
+   *    · 需求变了 —— pin 是临时状态，每次重新投屏都从「未 pin」开始；
+   *    · 而且旧实现漏了 emitChange：pinned 在本模块里被改成 true，功能栏/设置页
+   *      却还显示未 pin，就是小杨报的「显示未 pin，实际还是 pin 的」。
+   *    RECT 命令只挪窗口，不碰 Z 序、不进代理的锁定态（见 mirror-win.ts 的 DoRect）。
+   */
+  if (!moveMirrorWin(rect)) return;
+  log('info', '投屏', `已恢复上次的投屏窗口位置尺寸（${model || serial} · ${orientation}）`);
 }
 
 function handleState(s: {
@@ -396,13 +514,17 @@ function handleState(s: {
   visible: boolean;
   minimized: boolean;
   pinned: boolean;
+  topmost: boolean;
   rect: MirrorWinRect;
 }) {
   if (!s.hwnd || s.rect.width < 80 || s.rect.height < 80) {
     // 窗口还没建好 / 已经销毁 —— 条子跟着藏起来
     lastRect = null;
     lastVisible = false;
+    mirrorTopmost = false;
+    mirrorTopmostAt = 0;
     if (barWin && !barWin.isDestroyed() && barWin.isVisible()) barWin.hide();
+    syncTopmost();
     return;
   }
 
@@ -413,9 +535,20 @@ function handleState(s: {
   const prevOri = orientation;
   const nextOri: MirrorOrientation = rect.width >= rect.height ? 'landscape' : 'portrait';
 
+  /*
+   * 投屏窗口的真实层级（v1.1.31）：功能栏的置顶判断靠它，不能只看 pinned。
+   * 置顶时刷新 topmostAt，给后面 wantTopmost 的宽限窗口用。
+   */
+  if (s.topmost) {
+    mirrorTopmost = true;
+    mirrorTopmostAt = Date.now();
+  } else {
+    mirrorTopmost = false;
+  }
+  lastVisible = s.visible && !s.minimized;
+
   if (s.pinned !== pinned) {
     pinned = s.pinned;
-    syncTopmost();
     emitChange();
   }
 
@@ -429,12 +562,11 @@ function handleState(s: {
      *    另外要显式传 prevOri：`orientation` 已赋值成新方向，
      *    靠全局变量写会把旧方向的几何写进新方向的 key。
      */
-    if (prevOri && pinned) saveRecord(lastRect, true, prevOri);
+    if (prevOri && pinned) saveRecord(lastRect, prevOri);
     orientation = nextOri;
     if (prevOri) restored.add(`${model || serial}#${prevOri}`);
   }
   lastRect = rect;
-  lastVisible = s.visible && !s.minimized;
 
   if (moved || resized) {
     // 拖动 / 缩放：把条子露出来（需求 ⑥ 的「拖动时才显示」就靠这句）
@@ -461,17 +593,23 @@ function handleState(s: {
       }
     }
   }
+  /*
+   * 层级同步放在 placeWindow/showInactive 之后（v1.1.31）：
+   * 窗口是这一刻才建出来/放出来的，ensureWindow 会把层级清成普通层，
+   * 早一拍调 syncTopmost 等于白设，之后要等下一个 60ms tick 才跟上。
+   */
+  syncTopmost();
 
   if (pinned && (moved || resized)) scheduleSave();
 
-  // 方向刚定下来 / 机型刚拿到 → 试着套用这个方向的记录
+  // 方向刚定下来 / 机型刚拿到 → 试着套用这个方向的记录（只还原几何，不 pin）
   maybeApplyRecord(rect, lastVisible);
 
-  // 旋转到新方向且正 pin 着 → 换用该方向的记录（需求 ⑤）
+  // 旋转到新方向且正 pin 着 → 换用该方向记录的位置尺寸（需求 ⑤）
   if (prevOri && prevOri !== nextOri && pinned) {
     const rec = recordFor(nextOri);
-    if (rec?.pinned && usable(rec) && aspectClose(rec, rect)) {
-      pinMirrorWin({ x: rec.x, y: rec.y, width: rec.width, height: rec.height });
+    if (rec && usable(rec) && aspectClose(rec, rect)) {
+      moveMirrorWin({ x: rec.x, y: rec.y, width: rec.width, height: rec.height });
     }
     /*
      * 没有可用记录时**什么都不做**：代理发现横竖屏类别变了会先跟随、等尺寸稳定
@@ -481,25 +619,25 @@ function handleState(s: {
   }
 }
 
-/** 本次投屏里第一次知道「机型 + 方向」时，按记录恢复 pin */
+/** 本次投屏里第一次知道「机型 + 方向」时，按记录还原窗口位置尺寸 */
 function maybeApplyRecord(rect: MirrorWinRect, visible: boolean) {
   if (!orientation) return;
   if (!model && !serial) return;
   const k = `${model || serial}#${orientation}`;
   if (restored.has(k)) return;
   const rec = recordFor(orientation);
-  if (!rec?.pinned || !usable(rec)) {
+  if (!rec || !usable(rec)) {
     restored.add(k);
     return;
   }
   /*
    * 🔴 三条必须按顺序来的理由（v1.1.22 实测踩过）：
-   *   ① **窗口还没真正显示出来时不要钉**：pin 的 SetWindowPos 带 SWP_SHOWWINDOW，
+   *   ① **窗口还没真正显示出来时不要摆**：RECT 的 SetWindowPos 带 SWP_SHOWWINDOW，
    *      会抢在 win-reveal 前面把窗口放出来 —— 用户又看到那个黑屏占位窗口。
    *   ② **首帧之前窗口是占位尺寸**（实测 274×303，正片是 338×767），
    *      这时候拿记录去比宽高比永远对不上。所以「对不上」不能当成结论，
    *      要等它自己变一次再说（下面 restoreTries 计次，别无限试）。
-   *   ③ 真恢复了 / 记录不可用 / 试够了 —— 才标记这个方向处理完，避免反复套用。
+   *   ③ 真还原了 / 记录不可用 / 试够了 —— 才标记这个方向处理完，避免反复套用。
    */
   if (!visible) return;
   if (!aspectClose(rec, rect)) {
@@ -508,7 +646,7 @@ function maybeApplyRecord(rect: MirrorWinRect, visible: boolean) {
     if (n >= RESTORE_MAX_TRIES) restored.add(k);
     return;
   }
-  restorePin(rec);
+  restoreRect(rec);
   restored.add(k);
 }
 
@@ -535,10 +673,14 @@ export function attachMirrorBar(opts: { pid: number; serial: string }): void {
   orientation = null;
   lastRect = null;
   lastVisible = false;
+  mirrorTopmost = false;
+  mirrorTopmostAt = 0;
+  topRaisedAt = 0;
   revealedAt = 0;
   revealedOnce = false;
   airplane = false;
   airplaneBusy = false;
+  reenterBusy = false;
   restored.clear();
   restoreTries.clear();
 
@@ -577,15 +719,20 @@ export function attachMirrorBar(opts: { pid: number; serial: string }): void {
 
 /**
  * 停止投屏 / 关闭功能栏时拆掉。
- * @param savePin true = 先把当前 pin 状态与几何落盘（正常停止投屏时用）
+ * @param savePin true = 先把窗口几何落盘（正常停止投屏时用）
  */
 export function detachMirrorBar(savePin = true): void {
   if (saveTimer) {
     clearTimeout(saveTimer);
     saveTimer = null;
   }
-  if (savePin && pinned) saveRecord(lastRect, true);
-  else if (savePin && !pinned && lastRect && orientation) saveRecord(lastRect, false);
+  /*
+   * 🔴 退出投屏时**一律记成未 pin**（v1.1.30）。
+   *    以前这里写的是 saveRecord(lastRect, true)，下次投屏读到 pinned=true 就把窗口
+   *    重新置顶锁死 —— 用户看到的是「重新投屏后显示未 pin，实际还钉着」。
+   *    pin 不跨投屏，几何照存（位置尺寸还是好用的）。
+   */
+  if (savePin && lastRect && orientation) saveRecord(lastRect);
 
   if (pinned) unpinMirrorWin();
 
@@ -609,8 +756,12 @@ export function detachMirrorBar(savePin = true): void {
   orientation = null;
   lastRect = null;
   lastVisible = false;
+  mirrorTopmost = false;
+  mirrorTopmostAt = 0;
+  topRaisedAt = 0;
   airplane = false;
   airplaneBusy = false;
+  reenterBusy = false;
   restored.clear();
   restoreTries.clear();
   emitChange();
@@ -633,13 +784,13 @@ export function setMirrorPin(want: boolean): MirrorBarState {
     if (!pinMirrorWinHere()) throw new Error('窗口置顶失败');
     pinned = true;
     syncTopmost();
-    saveRecord(lastRect, true);
+    saveRecord(lastRect);
     log('info', '投屏', '投屏窗口已钉住（置顶 + 固定位置尺寸）');
   } else {
     unpinMirrorWin();
     pinned = false;
     syncTopmost();
-    saveRecord(lastRect, false);
+    saveRecord(lastRect);
     log('info', '投屏', '投屏窗口已解除钉住');
   }
   revealedAt = Date.now();
@@ -661,6 +812,50 @@ export function clearMirrorPins(): MirrorBarState {
   log('info', '投屏', '已清除全部投屏窗口钉住记录');
   emitChange();
   return getMirrorBarState();
+}
+
+/* ------------------------------------------------------------------ */
+/* 重进 / 强重进（v1.1.33）                                            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * 功能栏上的「重进 / 强重进」—— 作用对象固定是**当前前台应用**。
+ *
+ * 直接复用设备行「快捷动作」的两条老路，不另写一套 adb 调用：
+ *   · soft（重进）   = HOME → 唤起（热启动，进程与页面状态都还在）；
+ *   · hard（强重进） = am force-stop → 唤起（冷启动，进程被杀后重新拉起）。
+ * 前台恰是桌面时，runQuickAction 会回退到「最近一次的应用」，跟设备行一致。
+ *
+ * 失败直接把错误抛回渲染层（按钮闪红），这里不吞 —— 功能栏没有 toast，
+ * 吞掉就变成「点了没反应」。
+ */
+export async function reenterMirrorApp(mode: 'soft' | 'hard'): Promise<void> {
+  const s = serial;
+  if (!agentPid) throw new Error('投屏没有在运行');
+  if (!s) throw new Error('还没有设备在投屏');
+  if (reenterBusy) return;
+
+  reenterBusy = true;
+  revealedAt = Date.now();
+  show();
+  const hard = mode === 'hard';
+  try {
+    const r = await runQuickAction(s, {
+      id: hard ? 'mbar-restart' : 'mbar-reenter',
+      label: hard ? '强重进' : '重进',
+      kind: hard ? 'restart' : 'homeReturn',
+      target: QUICK_TARGET_FOREGROUND,
+      enabled: true,
+    });
+    log(
+      'success',
+      '投屏',
+      `${hard ? '强重进' : '重进'}完成`,
+      `${r.packageName || '前台应用'}（${s}）`,
+    );
+  } finally {
+    reenterBusy = false;
+  }
 }
 
 /* ------------------------------------------------------------------ */

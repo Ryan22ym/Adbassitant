@@ -24,7 +24,9 @@
       "monkey": true,
       "apk": true,
       "file": true,
-      "logcat": true
+      "logcat": true,
+      "perf": true,
+      "inspector": true
     },
     "toolbox": {
       "timestamp": true,

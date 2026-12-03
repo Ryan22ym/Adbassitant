@@ -334,39 +334,45 @@ app.whenReady().then(async () => {
         `检查更新右边界 ${collapsed.checkBtnRight}px`,
     );
 
-    /* ---- 段二：收起态点「下载并更新」必须走得下去 ---- */
-    ok(collapsed.download.found && collapsed.download.visible, '收起态标题行里有「下载并更新」且可见', collapsed.btns.join(' | '));
+    /* ---- 段二：收起态点「更新」→ 弹确认框（v1.1.31） ---- */
+    /*
+     * v1.1.31 起「下载并更新」改成「更新」，点下去不再在卡片里摊开进度，
+     * 而是就地弹「确认更新」对话框（与左下角卡片共用同一个组件）。
+     * 所以这里只验「点了有反应、版本跨度对、能取消」—— 下载/交接链路由
+     * check-update-flow.cjs 专门验（那条会把 update:apply 拦下来）。
+     */
+    ok(collapsed.download.found && collapsed.download.visible, '收起态标题行里有「更新」且可见', collapsed.btns.join(' | '));
     ok(!collapsed.progress.visible, '点之前没有可见的进度区（进程还没起来）');
 
     const clicked = await clickSel(win, '[data-update-download]');
-    ok(clicked === true, '能点到「下载并更新」');
-    const during = await waitFor(win, (s) => !s.collapsed, 2000, 100);
-    ok(!during.collapsed, '🔴 点下去卡片自动展开（不再把后续步骤藏在收起区）');
-    ok(during.progress.found && during.progress.visible, '下载进度区随之可见');
-
-    const ready = await waitFor(win, (s) => s.confirmVisible || s.applyVisible, 4000, 150);
-    ok(ready.applyVisible, '下载完成后「立即更新并重启」可见（可直接点）', ready.btns.join(' | '));
-
-    /* ---- 段三：再手动收起 → 标题行要给出最后一步 ---- */
-    await clickSel(win, '[data-update-panel] .card-head');
-    const again = await waitFor(win, (s) => s.collapsed, 3000);
-    ok(again.collapsed, '点标题行能重新收起（开合仍由用户说了算）');
-    ok(
-      again.quickApply.found && again.quickApply.visible,
-      '收起后标题行出现「立即更新并重启」快捷入口',
-      again.btns.join(' | '),
-    );
-
-    await clickSel(win, '[data-update-apply-quick]');
-    const confirming = await waitFor(win, (s) => !s.collapsed, 3000);
-    ok(!confirming.collapsed, '点收起态的「立即更新并重启」也会先把卡片摊开');
-    ok(confirming.confirmVisible, '确认框（确定现在更新到 v…）可见 —— 不点确认不会乱更新');
-
-    // 收尾：把确认框关掉，免得截图里挂着一个红色确认条
-    await win.webContents.executeJavaScript(
-      `(() => { const b = Array.from(document.querySelectorAll('[data-update-panel] button')).find((x) => /再想想/.test(x.textContent)); if (b) b.click(); return true; })()`,
-    );
+    ok(clicked === true, '能点到「更新」');
+    /* 轮询等对话框出现（pred 跑在主进程，不能碰 document） */
+    for (let i = 0; i < 25; i++) {
+      if (await win.webContents.executeJavaScript(`!!document.querySelector('[data-update-dialog]')`)) break;
+      await sleep(120);
+    }
+    const dlgInfo = await win.webContents.executeJavaScript(`(() => {
+      const d = document.querySelector('[data-update-dialog]');
+      if (!d) return { open: false };
+      const ver = d.querySelector('[data-update-dialog-version]');
+      const title = d.querySelector('.upd-title');
+      return {
+        open: true,
+        step: d.getAttribute('data-update-dialog-step'),
+        version: ver ? (ver.textContent || '').replace(/\s+/g, '') : '',
+        title: title ? (title.textContent || '').trim() : '',
+        hash: location.hash,
+      };
+    })()`);
+    ok(dlgInfo.open, '🔴 点「更新」弹出确认框（步骤不再藏在收起区里）', JSON.stringify(dlgInfo));
+    ok(/v1\.1\.11/.test(dlgInfo.version) && /v9\.9\.9/.test(dlgInfo.version), '确认框写明「从哪个版本到哪个版本」', dlgInfo.version);
+    ok(dlgInfo.hash === '#/settings', '就地弹框，没有跳页', dlgInfo.hash);
+    ok((await clickSel(win, '[data-update-dialog-cancel]')) === true, '能取消');
     await sleep(300);
+    const dlgGone = await win.webContents.executeJavaScript(
+      `!document.querySelector('[data-update-dialog]')`,
+    );
+    ok(dlgGone, '取消后确认框关闭');
 
     /* ---- 段四：侧栏「设置」上只留一枚红字 New（红点已移除） ---- */
     let s = await snap(win);

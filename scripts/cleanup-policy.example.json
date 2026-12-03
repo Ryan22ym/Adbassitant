@@ -1,0 +1,35 @@
+{
+  "_comment": "cleanup-project.py 的外部配置示例。用法：python scripts/cleanup-project.py --config scripts/cleanup-policy.example.json",
+  "_comment2": "只写需要覆盖的键，未给的沿用脚本内 DEFAULT_CONFIG。",
+
+  "ttl_days": {
+    "historical_build": 7,
+    "log": 3,
+    "temp_image": 7,
+    "orphan_script": 14,
+    "old_conf_backup": 30,
+    "ui_shot_tmp": 30
+  },
+
+  "keep_build_versions": 2,
+
+  "strategy": {
+    "use_trash": false,
+    "delete_empty_dirs": true,
+    "max_single_dir_gb": 5.0,
+    "max_total_gb": 30.0,
+    "scan_skip_dirs": [
+      "node_modules", ".git", "venv-img", "bin", "eb-mirror",
+      ".gradle", "dist", "dist-electron"
+    ]
+  },
+
+  "extra_keep": [
+    "out-v1.1.*",
+    "ui-shots/desktop-glass*.png"
+  ],
+
+  "extra_clean": [
+    "docs/draft-*.md"
+  ]
+}

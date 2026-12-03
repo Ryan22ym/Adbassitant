@@ -90,6 +90,8 @@ const DEFAULTS: AppSettings = {
   // 实时 Logcat：切走模块后继续在后台抓（v1.1.15）。默认开 —— 「开着抓、去别的
   // 页面操作设备、回来接着看」才是 Logcat 的典型用法，默认停掉会打断它。
   logcatKeepBackground: true,
+  // 手机通知镜像到 Windows（v1.1.29）：默认关，见 shared/types.ts 的理由
+  notifyMirror: false,
   // 自动检查更新间隔（v1.1.15）：10 分钟。0 = 只在启动时查一次
   updateCheckIntervalMin: 10,
   // 记住窗口大小和位置（v1.1.16）：默认开 —— 纯界面偏好，和 sidebarCollapsed 一个调性。
@@ -192,6 +194,7 @@ function defaultDirs(): AppSettings {
     crashAutoAnalyze: false,
     // Logcat 后台抓取 / 更新检测间隔（v1.1.15）：与 DEFAULTS 保持一致
     logcatKeepBackground: true,
+    notifyMirror: false,
     updateCheckIntervalMin: 10,
     // 记住窗口大小（v1.1.16）：与 DEFAULTS 一致；null 不是共享引用，安全
     rememberWindowBounds: true,

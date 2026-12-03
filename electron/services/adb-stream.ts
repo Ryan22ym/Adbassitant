@@ -1,7 +1,7 @@
 import { spawn } from 'child_process';
 import { StringDecoder } from 'string_decoder';
 import { basename, dirname } from 'path';
-import { adbPath, log } from './adb';
+import { adbPath, adbEnv, log } from './adb';
 import { createLineSplitter, DEFAULT_MAX_LINE_CHARS } from './line-splitter';
 
 /**
@@ -121,7 +121,7 @@ export function streamAdb(
     let stderr = '';
     let stderrDropped = false;
 
-    const child = spawn(file, args, { windowsHide: true, cwd: dirname(file) });
+    const child = spawn(file, args, { windowsHide: true, cwd: dirname(file), env: adbEnv() });
 
     const decoder = new StringDecoder('utf8');
     const splitter = createLineSplitter(maxLineChars);

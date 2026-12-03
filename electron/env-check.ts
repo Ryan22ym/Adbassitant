@@ -5,6 +5,8 @@ import {
   adbPath,
   scrcpyPath,
   binDir,
+  adbServerPort,
+  adbServerDecision,
   listDevices,
   runAdb,
   adbStartServer,
@@ -71,6 +73,21 @@ export async function checkEnv(): Promise<EnvCheckResult> {
     ok: existsSync(server),
     path: server,
     message: existsSync(server) ? undefined : '缺失，投屏将无法启动',
+  });
+
+  /*
+   * adb server 端口（v1.1.33）
+   * 独立端口是「不和系统里的 adb 互相杀」的前提，出问题时这是第一个要看的信息，
+   * 所以放进环境自检而不是藏进日志。
+   */
+  const port = adbServerPort();
+  const decision = adbServerDecision();
+  const portRes = await runAdb(['devices'], { silent: true, timeout: 5000 });
+  const portOk = portRes.ok && /List of devices attached/.test(portRes.stdout);
+  items.push({
+    name: 'adb-server',
+    ok: portOk,
+    message: portOk ? decision : `端口 ${port} 无响应（${decision}）`,
   });
 
   /* 关键 DLL（Windows） */

@@ -381,14 +381,19 @@ interface AppState {
   dismissUpdateTip: (version: string) => void;
 
   /**
-   * 「去设置页下载」的一次性交接条（v1.1.15）。
+   * 「确认更新」对话框的请求（v1.1.31）。
    *
-   * 点左下角卡片的「更新」时置位，跳到设置页后由 UpdatePanel 消费：
-   * 展开更新卡片 → 检查 → 直接开始下载。用 store 而不是路由 state，
-   * 是因为这块是「跨页面的动作交接」，而且消费完要能可靠地清掉。
+   * 两个入口（左下角卡片、设置页的「更新」）共用同一个对话框，交互必须**逐字一致**：
+   * 确认框文案、版本提示、下载进度、更新加重启的逻辑全部只在这个组件里实现一份。
+   * 所以入口只负责把「从哪个版本到哪个版本」交过来，不再各自走一套流程
+   * （以前是「卡片 → 跳设置页 → 面板自动下载 → 再点立即更新并重启」，四步）。
+   *
+   * from / to 允许与真实值有偏差：对话框打开后会再用 checkUpdate 的 currentVersion
+   * 与 latest.version 校正一次，避免卡片上的版本号过期。
    */
-  updateIntent: 'download' | null;
-  setUpdateIntent: (v: 'download' | null) => void;
+  updateFlow: { from: string; to: string; critical?: boolean; notes?: string } | null;
+  startUpdateFlow: (req: { from: string; to: string; critical?: boolean; notes?: string }) => void;
+  closeUpdateFlow: () => void;
 
   /*
    * AI 崩溃分析（v1.1.14）。
@@ -726,8 +731,9 @@ export const useApp = create<AppState>((set, get) => ({
     set({ updateTipDismissed: version });
   },
 
-  updateIntent: null,
-  setUpdateIntent: (updateIntent) => set({ updateIntent }),
+  updateFlow: null,
+  startUpdateFlow: (req) => set({ updateFlow: req }),
+  closeUpdateFlow: () => set({ updateFlow: null }),
 
   /* ---------------- AI 崩溃分析（v1.1.14） ---------------- */
   crashReports: [],

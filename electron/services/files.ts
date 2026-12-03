@@ -1,8 +1,9 @@
-import { existsSync, statSync, readdirSync } from 'fs';
+import { existsSync, statSync, readdirSync, readFileSync, writeFileSync, renameSync, rmSync } from 'fs';
 import { basename, join, extname } from 'path';
 import { randomUUID } from 'crypto';
 import { runAdb, ensureDevice, log, spawnBinary, adbPath, ensureDir, listDevices } from './adb';
 import { readApkInfo } from './apk';
+import { createZip, type ZipWriteEntry } from './zip';
 import { INSTALL_MODE_LABEL } from '../../shared/types';
 import type { AppInfo, AppDetail, InstallMode, InstallResult } from '../../shared/types';
 
@@ -734,13 +735,33 @@ export async function getAppDetail(
 
   const activities = (out.match(/android\.intent\.action\.MAIN/g) || []).length;
 
-  // 权限列表
+  // 权限列表（申请）
   const permissions: string[] = [];
   const permBlock = out.match(/requested permissions:([\s\S]*?)(?:\n\s*\n|install permissions:)/);
   if (permBlock) {
     for (const l of permBlock[1].split(/\r?\n/)) {
       const m = l.trim().match(/^([\w.]+)$/);
       if (m) permissions.push(m[1]);
+    }
+  }
+
+  /*
+   * 已授予的权限（v1.1.29）。
+   * runtime / install 两段格式一样：`  android.permission.CAMERA: granted=true, flags=[...]`
+   * 🔴 只认 granted=true —— 有的 ROM 还会列出 granted=false 的条目，混进去会让界面
+   *    把「没给的权限」标成「已授予」。
+   */
+  const grantedPermissions: string[] = [];
+  const grantRe = /^\s*([\w.]+):\s*granted=true/gm;
+  for (const seg of ['runtime permissions:', 'install permissions:']) {
+    const idx = out.indexOf(seg);
+    if (idx < 0) continue;
+    const stop = out.indexOf('\n\n', idx);
+    const chunk = out.slice(idx, stop < 0 ? out.length : stop);
+    let m: RegExpExecArray | null;
+    const re = new RegExp(grantRe.source, 'gm');
+    while ((m = re.exec(chunk))) {
+      if (!grantedPermissions.includes(m[1])) grantedPermissions.push(m[1]);
     }
   }
 
@@ -759,6 +780,7 @@ export async function getAppDetail(
     minSdk: minSdkStr ? parseInt(minSdkStr, 10) : undefined,
     activities,
     permissions: permissions.slice(0, 40),
+    grantedPermissions,
   };
 }
 
@@ -851,11 +873,16 @@ export async function setAppEnabled(
 }
 
 /**
- * 提取 APK 到电脑
+ * 提取 APK 到电脑（v1.1.29 起支持 split）
  *
- * 流程：pm path 拿设备上的 apk 路径 → 复制到 /sdcard 临时目录
+ * 流程：`pm path` 拿设备上的全部 apk 路径 → 复制到 /sdcard 临时目录
  *      → adb pull 到本地 → 删掉设备临时文件。
  * 直接 pull /data/app/... 多数设备会被 SELinux 拦，所以需要中转一次。
+ *
+ * 🔴 为什么要处理 split：应用市场分发的包大多是「base.apk + 若干 split_config」，
+ *    只导出 base 拿到的包在别的机器上装不上（缺 ABI/语言资源，甚至缺 dex）。
+ *    这里有多个 path 时打成 `<包名>-apks.zip`，单 path 时仍导出单个 .apk —— 
+ *    单 apk 直接双击就能装，不该为了统一而强行套个 zip。
  */
 export async function extractApk(
   serial: string | undefined,
@@ -868,60 +895,117 @@ export async function extractApk(
     silent: true,
     timeout: 15000,
   });
-  const remote = pathRes.stdout
+  const allPaths = pathRes.stdout
     .split(/\r?\n/)
     .map((l) => l.trim())
-    .find((l) => l.startsWith('package:') && l.includes('base.apk'))
-    ?.replace(/^package:/, '');
+    .filter((l) => l.startsWith('package:'))
+    .map((l) => l.replace(/^package:/, ''));
 
-  const fallback = pathRes.stdout
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .find((l) => l.startsWith('package:'))
-    ?.replace(/^package:/, '');
+  if (!allPaths.length) throw new Error(`未找到 ${packageName} 的 APK 路径（可能是系统应用）`);
 
-  const apkRemote = remote || fallback;
-  if (!apkRemote) throw new Error(`未找到 ${packageName} 的 APK 路径（可能是系统应用）`);
+  // base.apk 排第一，其余按名字排，产物内顺序稳定
+  const base = allPaths.find((p) => p.includes('base.apk'));
+  const remotes = base ? [base, ...allPaths.filter((p) => p !== base)] : allPaths;
 
   ensureDir(localDir);
 
-  const tempName = `.adbextract_${randomUUID().replace(/-/g, '').slice(0, 10)}.apk`;
-  const tempPath = `/sdcard/${tempName}`;
+  const stamp = randomUUID().replace(/-/g, '').slice(0, 10);
+  const tempDir = `/sdcard/.adbextract_${stamp}`;
+  await runAdb(['-s', s, 'shell', 'mkdir', '-p', tempDir], { silent: true, timeout: 15000 });
 
-  // 1) 设备内复制到可读目录
-  const cp = await runAdb(['-s', s, 'shell', 'cp', '-f', apkRemote, tempPath], {
-    silent: true,
-    timeout: 60000,
-  });
-  if (!cp.ok) {
-    // 部分设备 cp 不可用，退回 cat 重定向
-    const cat = await runAdb(['-s', s, 'shell', `cat "${apkRemote}" > ${tempPath}`], {
-      silent: true,
-      timeout: 120000,
-    });
-    if (!cat.ok) {
-      throw new Error(`无法读取 APK：${(cp.stderr || cat.stderr).trim() || '权限不足'}`);
+  try {
+    /* 1) 设备内逐个复制到可读目录（cp 不可用时退回 cat 重定向） */
+    for (const remote of remotes) {
+      const name = remote.split('/').pop() || `part_${remotes.indexOf(remote)}.apk`;
+      const to = `${tempDir}/${name}`;
+      const cp = await runAdb(['-s', s, 'shell', 'cp', '-f', remote, to], {
+        silent: true,
+        timeout: 120000,
+      });
+      if (!cp.ok) {
+        const cat = await runAdb(['-s', s, 'shell', `cat "${remote}" > ${to}`], {
+          silent: true,
+          timeout: 180000,
+        });
+        if (!cat.ok) {
+          throw new Error(`无法读取 APK：${(cp.stderr || cat.stderr).trim() || '权限不足'}`);
+        }
+      }
     }
+
+    /* 2) 拉回本地临时目录 */
+    const stageDir = join(localDir, `.extract_${stamp}`);
+    ensureDir(stageDir);
+    const pull = await runAdb(['-s', s, 'pull', tempDir, toPosixPath(stageDir)], {
+      source: '应用',
+      silent: true,
+      timeout: 10 * 60 * 1000,
+    });
+    if (!pull.ok) throw new Error(`拉取失败：${(pull.stderr || pull.stdout).trim()}`);
+
+    const pulledDir = join(stageDir, tempDir.split('/').pop() as string);
+    const files = existsSync(pulledDir) ? readdirSync(pulledDir) : [];
+
+    /* 3) 单个文件：直接落到 <包名>.apk */
+    if (files.length <= 1) {
+      const only = files[0];
+      const localPath = join(localDir, `${packageName}.apk`);
+      if (only) {
+        if (existsSync(localPath)) rmSync(localPath, { force: true });
+        renameSync(join(pulledDir, only), localPath);
+      }
+      rmSync(stageDir, { recursive: true, force: true });
+      const size = safeSize(localPath);
+      log('success', '应用', `已提取 ${packageName}.apk（${formatBytesFallback(size)}）`);
+      return { localPath, size };
+    }
+
+    /* 4) 多个 split：打成一个 zip（放进设备能识别的目录结构，解压后用 install-multiple） */
+    const zipPath = join(localDir, `${packageName}-apks.zip`);
+    const entries: ZipWriteEntry[] = files.map((f) => ({
+      name: f,
+      data: readFileSync(join(pulledDir, f)),
+    }));
+    writeFileSync(zipPath, createZip(entries));
+    rmSync(stageDir, { recursive: true, force: true });
+
+    const size = safeSize(zipPath);
+    log(
+      'success',
+      '应用',
+      `已导出 ${packageName} 的 ${files.length} 个分片（${formatBytesFallback(size)}）`,
+    );
+    return { localPath: zipPath, size };
+  } finally {
+    await runAdb(['-s', s, 'shell', 'rm', '-rf', tempDir], { silent: true, timeout: 20000 });
   }
+}
 
-  // 2) 拉回本地
-  const localPath = join(localDir, `${packageName}.apk`);
-  const pull = await runAdb(['-s', s, 'pull', tempPath, toPosixPath(localPath)], {
-    source: '应用',
-    silent: true,
-    timeout: 10 * 60 * 1000,
-  });
-
-  // 3) 清理设备临时文件（无论成功与否）
-  await runAdb(['-s', s, 'shell', 'rm', '-f', tempPath], { silent: true, timeout: 15000 });
-
-  if (!pull.ok) {
-    throw new Error(`拉取失败：${(pull.stderr || pull.stdout).trim()}`);
+/**
+ * 授予 / 撤销运行时权限（v1.1.29）
+ *
+ * 走 `pm grant` / `pm revoke`，都是 shell 权限可达的操作，不需要 root。
+ * 可逆：界面点一下撤销，再点一下就能授予回来 —— 所以不做二次确认。
+ *
+ * 只有 **dangerous（运行时）** 权限能撤，普通权限撤了也无效，pkg 会报错 →
+ * 这里把错误原样抛给界面，由 toast 展示。
+ */
+export async function setAppPermission(
+  serial: string | undefined,
+  packageName: string,
+  permission: string,
+  grant: boolean,
+): Promise<void> {
+  const s = await ensureDevice(serial);
+  const res = await runAdb(
+    ['-s', s, 'shell', 'pm', grant ? 'grant' : 'revoke', packageName, permission],
+    { silent: true, source: '应用', timeout: 20000 },
+  );
+  const text = `${res.stdout}${res.stderr}`.trim();
+  if (/Error|Exception|not a changeable|Unknown permission/i.test(text)) {
+    throw new Error(text.split(/\r?\n/)[0]);
   }
-
-  const size = safeSize(localPath);
-  log('success', '应用', `已提取 ${packageName}.apk（${formatBytesFallback(size)}）`);
-  return { localPath, size };
+  log('success', '应用', grant ? `已授予 ${permission}` : `已撤销 ${permission}`);
 }
 
 /* ------------------------------------------------------------------ */

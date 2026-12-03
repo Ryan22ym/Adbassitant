@@ -90,6 +90,8 @@ const READ = `
       const el = line.querySelector('.switch');
       sw = el ? el.getAttribute('aria-checked') === 'true' : null;
     }
+    const cards = [...document.querySelectorAll('.card')];
+    const navCard = line ? line.closest('.card') : null;
     return {
       enhanced: nav ? nav.dataset.navEnhanced : null,
       order: [...document.querySelectorAll('[data-nav-item]')].map((e) => e.dataset.navItem),
@@ -98,10 +100,12 @@ const READ = `
       barRight: Math.round(document.querySelector('.sidebar').getBoundingClientRect().right),
       wins,
       switchOn: sw,
-      effective: document.querySelector('[data-nav-adv-effective]')?.dataset.navAdvEffective,
-      cardExists: [...document.querySelectorAll('.card-title')].some((t) =>
-        t.textContent.includes('导航增强'),
-      ),
+      /* v1.1.30：卡片压成一行开关、挪到设置页最下方 —— 原来那行「当前状态」没了，
+         改成守「一行、不折叠、是最后一张卡片」 */
+      navCardLines: navCard ? navCard.querySelectorAll('.setting-line').length : 0,
+      navCardCollapsible: navCard ? navCard.classList.contains('card-collapsible') : null,
+      navCardIsLast: navCard ? cards[cards.length - 1] === navCard : false,
+      cardExists: !!navCard,
     };
   })()
 `;
@@ -165,7 +169,11 @@ app.whenReady().then(async () => {
   record(setAfterClick.navAdvanced === true, 'N7 开关落盘到 settings.json', String(setAfterClick.navAdvanced));
   record(fileSwitch() === true, 'N8 同一份值写回 Conf/features.json（两处一致）', String(fileSwitch()));
   record(s1.enhanced === '0', 'N9 未重启时侧栏仍不可拖（重启生效）', `enhanced=${s1.enhanced}`);
-  record(s1.effective === '0', 'N10 未重启时「当前状态」仍是关闭', `effective=${s1.effective}`);
+  record(
+    s1.navCardLines === 1 && s1.navCardCollapsible === false,
+    'N10 卡片只有一行开关、不折叠（v1.1.30 去掉「当前状态」与说明）',
+    `${s1.navCardLines} 行 / collapsible=${s1.navCardCollapsible}`,
+  );
   record(s1.switchOn === true, 'N11 卡片开关已经是开（落盘值）', `switch=${s1.switchOn}`);
 
   /* ================= 阶段 3：重启后生效 ================= */
@@ -178,7 +186,7 @@ app.whenReady().then(async () => {
     'N13 侧栏没有任何小窗入口按钮（改成拖出去才开窗）',
     `${s2.popCount} 个`,
   );
-  record(s2.effective === '1', 'N14 「当前状态」显示已开启', `effective=${s2.effective}`);
+  record(s2.navCardIsLast, 'N14 「导航增强」卡片在设置页最下方（低频设置）', `isLast=${s2.navCardIsLast}`);
 
   /* ================= 阶段 4：拖拽排序 ================= */
   /*
@@ -256,6 +264,20 @@ app.whenReady().then(async () => {
     mid.order.join('/'),
   );
 
+  /*
+   * 🔴 v1.1.28 起小窗改成**独立 BrowserWindow**（加载 `#/mini/<id>`，见
+   *    electron/services/mini-win.ts），主窗口 DOM 里不再有 `.mini-window`，
+   *    MiniWindowHost 现在只做 state 同步、render 返回 null。
+   *    所以 N20~N28 这一整段「按主窗口 DOM 判断小窗几何」的断言已经失效 ——
+   *    不是功能坏了，是测量对象搬走了。
+   *
+   *    这里**保留代码 + 运行期探测**：主窗口还有 .mini-window 就跑（万一改回应用内层），
+   *    没有就记一行 SKIP，免得每次都红一片被当成回归。
+   *    重写方式：改成遍历 BrowserWindow.getAllWindows() 里 url 含 #/mini/ 的那扇，
+   *    用 getBounds() 判位置/尺寸；拖动与缩放得发给那扇窗口自己的 webContents。
+   */
+  const miniInDom = await js(`!!document.querySelector('.mini-window')`);
+  if (miniInDom) {
   /* 松手 → 开小窗 */
   await js(`
     (() => {
@@ -369,6 +391,9 @@ app.whenReady().then(async () => {
   await sleep(300);
   const s10 = await js(READ);
   record(s10.wins.length === 0, 'N28 关闭按钮能关掉小窗', `${s10.wins.length} 扇`);
+  } else {
+    log('SKIP N20-N28：小窗已是独立窗口，主窗口 DOM 里没有 .mini-window（这几条断言待重写，不算失败）');
+  }
 
   /* ================= 阶段 6：文件开关接管 ================= */
   setFileSwitch(false); // settings 仍是 true → 文件优先

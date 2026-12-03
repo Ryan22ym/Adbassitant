@@ -12,7 +12,7 @@ import {
   startMemoryProbe,
   stopMemoryProbe,
 } from './services/memory-probe';
-import { listDevices, log, binDir } from './services/adb';
+import { listDevices, log, binDir, initAdbServer, adbServerPort, adbServerDecision } from './services/adb';
 import { getMirrorStatus, startMirror } from './services/mirror';
 import { attachMirrorBar, detachMirrorBar, syncMirrorBarSetting } from './services/mirror-bar';
 import { hideMirrorSplash } from './services/mirror-splash';
@@ -20,8 +20,10 @@ import { stopWakeWatch } from './services/wake-window';
 import { getSettings } from './services/settings';
 import { getUiConf, resolveUiConfDir } from './services/ui-conf';
 import { pickAutoConnectTarget } from './services/auto-connect';
+import { reconnectKnownWireless } from './services/wifi-pair';
 import { hasActiveWeakNetSession, recoverStaleSession, stopWeakNet } from './services/weaknet';
 import { shutdownCrashWatch, syncCrashWatch } from './services/crash';
+import { syncNotifyMirror } from './services/notify-mirror';
 import { refreshShortcutIcons } from './services/shortcuts';
 import { syncAutoLaunch } from './services/auto-launch';
 import { syncGlassCorners, resetGlassCornerCache } from './services/win-corners';
@@ -582,7 +584,22 @@ function createWindow(restore?: { glass: boolean; bounds?: Electron.Rectangle; m
   }
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  /*
+   * 先锁定 adb 私有端口（v1.1.33），再干任何会调 adb 的活。
+   *
+   * 必须在建窗口、开设备扫描之前完成：端口一旦在运行中漂移，旧的 server 就成
+   * 孤儿，等于又多一份设备状态。正常路径只有一次本地 socket 探测，耗时毫秒级。
+   */
+  await initAdbServer();
+
+  /*
+   * 无线连接只活在 adb server 的内存里：私有端口新起一个 server 之后，
+   * 上次投屏过的无线设备会从列表里消失。这里静默接回来 —— 不 await，
+   * 连不上（手机重开过无线调试、端口变了）也不该拖慢启动。
+   */
+  void reconnectKnownWireless();
+
   // 移除默认菜单（保持界面简洁）
   Menu.setApplicationMenu(null);
 
@@ -711,6 +728,13 @@ app.whenReady().then(() => {
   // 首屏之后做一次设备扫描，让 UI 快速有数据
   mainWindow?.webContents.once('did-finish-load', () => {
     setTimeout(async () => {
+      /*
+       * 端口决策在这里补一条落盘日志：initAdbServer() 跑在 whenReady 最前面，
+       * 那时日志接收端（ipc.ts 里的 setLogSink）还没注册，log() 直接丢掉了。
+       * 用户导日志排查"为什么用了 5038"时，必须有这一行。
+       */
+      log('info', 'ADB服务', `端口 ${adbServerPort()}｜${adbServerDecision()}`);
+
       try {
         const ds = await listDevices(true);
         mainWindow?.webContents.send(IPC.PUSH_DEVICE_CHANGED, ds);
@@ -751,6 +775,12 @@ app.whenReady().then(() => {
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send(IPC.PUSH_DEVICE_CHANGED, ds);
       }
+      /*
+       * 手机通知镜像（v1.1.29）：复用这条 2 秒的设备扫描节拍，自己不另起定时器。
+       * 内部会自行判断开关、设备、上一次命令是否还在跑，这里只管叫它。
+       */
+      void syncNotifyMirror(ds);
+
       const target = pickAutoConnectTarget(ds);
       if (target) await fireAutoConnect(target);
 

@@ -14,13 +14,12 @@
  *      A7 「恢复默认尺寸」：退出最大化 → 1280×860 居中 → 记录同步
  *      A8 模拟重启：把记录读回来，就是建窗时会用的 bounds
  *
- *   B. 设置页 UI
- *      B1 有「窗口」卡片与说明
- *      B2 「记住窗口大小和位置」开关默认开
- *      B3 显示当前尺寸（数字 × 数字）
- *      B4 「恢复默认尺寸」按钮点了真的变 1280×860，且落盘
- *         （卡片里的说明小字在 v1.1.18 被清掉了，所以不再断言那句文案）
- *      B5 Conf/panels.json 的 settings.window 默认收起（低频设置不占主流程）
+ *   B. 设置页 UI（v1.1.30 起卡片压成一行开关、挪到设置页最下方）
+ *      B1 有「记住窗口大小和位置」单行卡片（无卡片标题、不折叠）
+ *      B2 开关默认开
+ *      B3 卡片只剩一行（尺寸行 / 恢复按钮已按需求移除）
+ *      B4 winResetSize 仍能把窗口变 1280×860 并落盘（界面不再点按钮，直接调 IPC）
+ *      B5 只有一行就不折叠
  *
  * 🔴 不碰真机、不联网。
  * 🔴 独立 userData 临时目录（带 pid，不做「先删再建」——理由见 check-ai-page.cjs）。
@@ -267,64 +266,58 @@ app.whenReady().then(async () => {
   const card = await read(
     win,
     `(() => {
-       const cards = [...document.querySelectorAll('.card')];
-       const c = cards.find((x) => (x.querySelector('.card-title')?.textContent || '').trim() === '窗口');
-       if (!c) return null;
-       const sw = c.querySelector('.setting-line .switch');
+       const line = document.querySelector('[data-win-remember]');
+       const c = line ? line.closest('.card') : null;
+       if (!line || !c) return null;
+       const sw = line.querySelector('.switch');
        return {
-         title: (c.querySelector('.card-title')?.textContent || '').trim(),
-         subtitle: (c.querySelector('.card-subtitle')?.textContent || '').trim(),
+         label: (line.querySelector('.setting-line-label')?.textContent || '').trim(),
+         isTitle: !!line.querySelector('.setting-line-title'),
+         hasCardTitle: !!c.querySelector('.card-title'),
+         lines: c.querySelectorAll('.setting-line').length,
+         collapsible: c.classList.contains('card-collapsible'),
          collapsed: c.classList.contains('is-collapsed'),
          switchOn: sw ? sw.getAttribute('aria-checked') === 'true' : null,
-         size: (c.querySelector('[data-win-size]')?.textContent || '').trim(),
-         hasReset: !!c.querySelector('[data-win-reset]'),
-         firstLabel: (c.querySelector('.setting-line-label')?.textContent || '').trim(),
        };
      })()`,
   );
 
-  ok(!!card, 'B1 设置页有「窗口」卡片');
+  ok(!!card, 'B1 设置页有「记住窗口大小和位置」单行卡片');
   if (card) {
     /*
-     * B1b 原来查的是卡片副标题（.card-subtitle）。v1.1.18「各页面多余的说明小字
-     * 一并清掉」之后这张卡片已经没有副标题了，改成查标题 + 第一行的行标，
-     * 守的还是「这张卡片是给谁用的」这件事。
+     * v1.1.30 起这张卡片从「窗口」卡片（标题 + 尺寸行 + 恢复按钮 + 功能栏开关 + 钉住记录）
+     * 压成**一整行开关**，并挪到设置页最下方。所以 B1b 之后查的是「一行、不折叠、
+     * 无卡片标题（行标自带 title 样式）」，而不是原来的尺寸/按钮。
      */
-    ok(
-      card.title === '窗口' && /记住窗口大小/.test(card.firstLabel),
-      'B1b 标题与首行文案',
-      `${card.title} / ${card.firstLabel}`,
-    );
+    ok(/记住窗口大小/.test(card.label), 'B1b 行标文案', card.label);
+    ok(card.isTitle && !card.hasCardTitle, 'B1c 单行卡片：无卡片标题，行标自带 title 样式');
     ok(card.switchOn === true, 'B2 「记住窗口大小和位置」默认开', `aria-checked=${card.switchOn}`);
-    ok(/\d+\s*×\s*\d+/.test(card.size), 'B3 显示当前窗口尺寸', `size=${card.size}`);
-    ok(card.hasReset, 'B3b 有「恢复默认尺寸」按钮');
-    ok(card.collapsed === true, 'B5 Conf 里 settings.window 默认收起（低频设置不占主流程）', `collapsed=${card.collapsed}`);
+    ok(card.lines === 1, 'B3 卡片只剩一行（尺寸行 / 恢复按钮已按需求移除）', `${card.lines} 行`);
+    ok(
+      card.collapsible === false && card.collapsed === false,
+      'B5 只有一行就不折叠',
+      `collapsible=${card.collapsible} collapsed=${card.collapsed}`,
+    );
   }
 
-  /* B4. 点按钮 → 窗口变 1280×860 + 落盘 + 界面数字跟着更新 */
-  await read(win, `document.querySelector('[data-win-reset]')?.click()`);
+  /*
+   * B4. 恢复默认尺寸 → 窗口变 1280×860 + 落盘。
+   * 界面上的按钮在 v1.1.30 去掉了（用户要求这一块只留开关），但主进程那条 IPC 仍是
+   * 「关掉记录 → 回到出厂尺寸」的唯一真实现，所以这里直接调它验行为，不再点按钮。
+   */
+  await read(win, `window.adbApi.winResetSize()`);
   await sleep(900);
   const afterClick = win.getBounds();
   const savedAfterClick = readJson().windowBounds;
-  const shownSize = await read(
-    win,
-    `(document.querySelector('[data-win-size]')?.textContent || '').trim()`,
-  );
   ok(
     nearPx(afterClick.width, 1280) && nearPx(afterClick.height, 860),
-    '🔴 B4b 点「恢复默认尺寸」窗口真的变成 1280×860（±2px 边框误差）',
+    '🔴 B4b winResetSize 后窗口真的变成 1280×860（±2px 边框误差）',
     `${afterClick.width}×${afterClick.height}`,
   );
   ok(
     !!savedAfterClick && savedAfterClick.width === 1280 && savedAfterClick.height === 860,
-    'B4c 点击后落盘（不是只改窗口不改记录），且记录是精确值',
+    'B4c 重置后落盘（不是只改窗口不改记录），且记录是精确值',
     JSON.stringify(savedAfterClick),
-  );
-  const shownNums = (shownSize.match(/\d+/g) || []).map(Number);
-  ok(
-    shownNums.length >= 2 && nearPx(shownNums[0], 1280) && nearPx(shownNums[1], 860),
-    'B4d 界面上的数字同步刷新（不用手动重进页面）',
-    `shown=${shownSize}`,
   );
 
   /* 留一张图：窗口卡片长什么样 */

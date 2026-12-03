@@ -3,6 +3,7 @@ import type React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Sidebar, Header, ToastHost, DevicePicker } from './components/layout';
 import DragInstallHost from './components/DragInstallHost';
+import UpdateDialog from './components/UpdateDialog';
 import MiniWindowHost from './components/mini/MiniWindowHost';
 import { useApp } from './store/app';
 import { toHexColor, dimOver } from './lib/color';
@@ -28,7 +29,7 @@ import SettingsPage from './pages/SettingsPage';
 const PAGE_META: Record<string, { title: string; desc: string }> = {
   '/': { title: '设备', desc: '查看设备状态与详细信息' },
   '/mirror': { title: '投屏', desc: '通过 scrcpy 实时投屏并控制设备' },
-  '/tools': { title: '常用工具', desc: '截图、录屏、分辨率、应用安装与文件传输' },
+   '/tools': { title: '常用工具', desc: '截图、录屏、分辨率、应用安装与文件管理' },
   /* 工具箱顶栏不写描述：左侧清单里每个工具都带一行说明，再写一句就是重复 */
   '/toolbox': { title: '工具箱', desc: '' },
   // 以下这些页面顶栏描述也是废话，一并去掉（标题本身已说明用途）
@@ -76,7 +77,7 @@ const PAGES: { path: string; el: React.ReactNode }[] = [
  * 白名单而不是「所有 fixed 全屏层」：.qa-mask（纯透明点击拦截）和 .qa-menu（局部菜单）
  * 也是 fixed，但它们不是遮罩，不该让标题栏跟着变暗。
  */
-const SCRIM_SEL = '.install-mask, .qa-dialog-mask';
+const SCRIM_SEL = '.install-mask, .qa-dialog-mask, .upd-mask';
 
 /**
  * 读当前页面上全屏遮罩的实际底色与透明度（没有则返回 null）。
@@ -657,6 +658,11 @@ export default function App() {
       <DragInstallHost />
       {/* 浮动小窗（v1.1.27）：开关关着时整层不渲染，见 MiniWindowHost */}
       <MiniWindowHost />
+      {/*
+        「确认更新」对话框（v1.1.31）。挂在应用根、由 store 的 updateFlow 驱动：
+        左下角卡片与设置页两个入口打开的必须是同一个组件，行为才可能一致。
+      */}
+      <UpdateDialog />
       <ToastHost />
     </div>
   );

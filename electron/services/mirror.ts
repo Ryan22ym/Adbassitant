@@ -322,7 +322,8 @@ export async function startMirror(options: MirrorOptions): Promise<MirrorStatus>
     /*
      * 功能栏也要撤（v1.1.22）：那个小窗是独立于 scrcpy 的 BrowserWindow，
      * 不主动拆会一直挂在屏幕右边、还在 30ms 轮询一个已经不存在的窗口。
-     * savePin=true → 先把这个机型 + 方向的 pin 状态和几何落盘，下次投屏能还原。
+     * savePin=true → 先把窗口几何落盘（只记位置尺寸；pin 状态不跨投屏，
+     * 见 mirror-bar.ts 文件头 ⑧ / 小杨 2026-11-24 的 bug）。
      */
     detachMirrorBar(true);
     if (current === handle) {

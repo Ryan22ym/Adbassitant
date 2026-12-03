@@ -34,6 +34,97 @@ export interface DeviceInfo {
 }
 
 /**
+ * mDNS 发现的无线调试服务（v1.1.29）。
+ *
+ * Android 11+ 的「无线调试」会通过 mDNS 广播两个服务：
+ *   `_adb-tls-pairing._tcp`  配对用，端口随机（首次连接必须用它）
+ *   `_adb-tls-connect._tcp`  已配对设备的连接入口，端口同样随机
+ * 所以**不能**假设 5555 —— 配对成功后必须重新发现 connect 服务的实际端口。
+ */
+export interface MdnsService {
+  /** 服务名（adb-XXXXXX-YYYYYY 形式，可用于区分同网段多台设备） */
+  name: string;
+  /** 服务类型，如 `_adb-tls-pairing._tcp` */
+  type: string;
+  /** 地址 ip:port */
+  address: string;
+  /** 由 type 推出，界面直接分组用 */
+  kind: 'pairing' | 'connect';
+}
+
+/**
+ * 一次性能采样（v1.1.29）。
+ *
+ * 除 ts 外每个指标都可能是 null —— 差分型指标（CPU / fps / 网络）第一拍没有基准，
+ * 目标应用没在跑时 fps 也拿不到。界面按 null 显示「—」，不要当成 0。
+ */
+export interface PerfSample {
+  ts: number;
+  /** 采样针对的包名；为空表示只看整机 */
+  pkg?: string;
+  /** 整机 CPU 占用 % */
+  cpu: number | null;
+  /** 目标应用 CPU 占用 % */
+  appCpu: number | null;
+  /** 内存 MB：pkg 存在时是 PSS，否则是 MemAvailable */
+  memMB: number | null;
+  /** memMB 的口径，界面据此换标题（PSS / 可用内存） */
+  memKind: 'pss' | 'available';
+  fps: number | null;
+  /** 掉帧率 % */
+  jankPct: number | null;
+  /** 电池温度 ℃ */
+  tempC: number | null;
+  /** 电量 % */
+  battery: number | null;
+  /** 下行 KB/s */
+  rxKBs: number | null;
+  /** 上行 KB/s */
+  txKBs: number | null;
+}
+
+/**
+ * 设备侧文件/目录条目（v1.1.29，文件管理器）。
+ *
+ * 数据来源是 `adb shell ls -la` 的解析结果，**不是** FileSystem API —— 所以
+ * size 对目录只是「目录项本身占的块」，不是递归大小（递归要跑 du，太慢）。
+ */
+export interface DeviceFileEntry {
+  name: string;
+  isDir: boolean;
+  isLink: boolean;
+  /** 符号链接指向 */
+  linkTarget?: string;
+  /** 字节数；目录下没有意义 */
+  size: number;
+  /** 原始时间串（YYYY-MM-DD HH:mm），设备上就是这个格式，不转本地时区 */
+  mtime: string;
+  /** 权限串，如 drwxrwx--- */
+  mode: string;
+}
+
+/** 一次目录列举的结果 */
+export interface DeviceDirListing {
+  /** 实际列出的绝对路径（/sdcard 这类符号链接已被解析） */
+  path: string;
+  /** 上一级；到顶时为 null */
+  parent: string | null;
+  entries: DeviceFileEntry[];
+}
+
+/** 无线调试配对的执行结果（v1.1.29） */
+export interface WifiPairResult {
+  /** 配对（adb pair）是否成功 */
+  paired: boolean;
+  /** 配对后实际连接的地址（connect 服务的真实端口） */
+  connectAddress?: string;
+  /** adb connect 是否成功 */
+  connected: boolean;
+  /** 给界面直接展示的一句话 */
+  message: string;
+}
+
+/**
  * 设备详情（「设备详情」卡片展示用）。
  *
  * 只放「一眼想看、且换台设备就有差别」的硬指标：屏幕 / CPU / GPU / 内存。
@@ -266,7 +357,16 @@ export interface AppDetail {
   targetSdk?: number;
   minSdk?: number;
   activities?: number;
+  /** 声明申请的权限（dumpsys 的 requested permissions） */
   permissions?: string[];
+  /**
+   * 已授予的权限（v1.1.29）。
+   *
+   * requested 与 granted 是两件事：应用可以「申请了但用户没给」。
+   * 界面据此把权限 chip 分成「已授予（可撤）」与「未授予（可给）」两种态，
+   * 否则一个 pm revoke 打在没有授予的权限上只会报错。
+   */
+  grantedPermissions?: string[];
 }
 
 /**
@@ -1387,6 +1487,15 @@ export interface AppSettings {
    */
   logcatKeepBackground: boolean;
 
+  /**
+   * 把手机通知镜像到 Windows 通知中心（v1.1.29）。
+   *
+   * 默认 **false**：每 2 秒会对设备跑一次 `dumpsys notification`，属于持续占用；
+   * 而且很多人并不想被手机的通知打扰桌面。开启后由主进程的设备扫描节拍驱动，
+   * 见 services/notify-mirror.ts。
+   */
+  notifyMirror: boolean;
+
   /*
    * 非设置页的自动更新检测（v1.1.15）
    */
@@ -2015,6 +2124,9 @@ export const IPC = {
   DEVICE_DETAIL: 'device:detail',
   DEVICE_CONNECT_TCP: 'device:connectTcp',
   DEVICE_DISCONNECT_TCP: 'device:disconnectTcp',
+  /* 无线调试配对（v1.1.29）：Android 11+ 的 mDNS 发现 + 配对码 */
+  DEVICE_WIFI_DISCOVER: 'device:wifiDiscover',
+  DEVICE_WIFI_PAIR: 'device:wifiPair',
   DEVICE_ADB_KILL: 'device:adbKill',
   DEVICE_ADB_START: 'device:adbStart',
 
@@ -2051,6 +2163,12 @@ export const IPC = {
   MIRROR_BAR_CLEAR_PINS: 'mirrorBar:clearPins',
   /** 一键开关手机飞行模式（v1.1.28） */
   MIRROR_BAR_SET_AIRPLANE: 'mirrorBar:setAirplane',
+  /**
+   * 重进当前前台应用（v1.1.33）：
+   *   'soft' = 退到桌面再唤起（热启动，不杀进程）
+   *   'hard' = 结束进程再启动（冷启动）
+   */
+  MIRROR_BAR_REENTER: 'mirrorBar:reenter',
 
   /* 文件 */
   FILE_PUSH: 'file:push',
@@ -2059,6 +2177,19 @@ export const IPC = {
   FILE_PICK_DIR: 'file:pickDir',
   FILE_REVEAL: 'file:reveal',
   FILE_OPEN: 'file:open',
+
+  /* 控件树抓取（v1.1.29，常用工具页的「UI 检查器」标签） */
+  UI_DUMP: 'ui:dump',
+
+  /* 性能采样（v1.1.29，常用工具页的「性能监控」标签） */
+  PERF_SAMPLE: 'perf:sample',
+  PERF_RESET: 'perf:reset',
+
+  /* 设备文件管理器（v1.1.29） */
+  DEVFS_LIST: 'devfs:list',
+  DEVFS_MKDIR: 'devfs:mkdir',
+  DEVFS_RENAME: 'devfs:rename',
+  DEVFS_DELETE: 'devfs:delete',
 
   /* APK */
   APK_INSTALL: 'apk:install',
@@ -2095,6 +2226,8 @@ export const IPC = {
   APP_LAUNCH: 'app:launch',
   APP_EXTRACT_APK: 'app:extractApk',
   APP_SET_ENABLED: 'app:setEnabled',
+  /** 授予 / 撤销运行时权限（v1.1.29）：pm grant / revoke，可逆 */
+  APP_PERM_SET: 'app:permSet',
 
   /* 常用应用（v1.0.1） */
   APP_FAVORITE_LIST: 'app:favoriteList',

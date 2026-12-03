@@ -38,6 +38,15 @@ import {
   binDir,
   log,
 } from './services/adb';
+import { discoverWifiDevices, pairWifiDevice } from './services/wifi-pair';
+import { samplePerf, resetPerfBaseline } from './services/perf';
+import { dumpUiTree } from './services/ui-dump';
+import {
+  listDeviceDir,
+  mkdirDevice,
+  renameDevice,
+  deleteDevice,
+} from './services/device-fs';
 import {
   getResolution,
   setSize,
@@ -58,6 +67,7 @@ import {
   getMirrorBarState,
   isMirrorBarWindow,
   onMirrorBarChange,
+  reenterMirrorApp,
   setMirrorAirplane,
   setMirrorPin,
 } from './services/mirror-bar';
@@ -76,6 +86,7 @@ import {
   launchApp,
   setAppEnabled,
   extractApk,
+  setAppPermission,
 } from './services/files';
 import {
   installBundle,
@@ -379,6 +390,49 @@ export function registerIpc() {
     }),
   );
 
+  /* 无线调试配对（v1.1.29）：mDNS 发现 + 配对码，替代 Android 11+ 上失效的 tcpip 5555 */
+  ipcMain.handle(IPC.DEVICE_WIFI_DISCOVER, wrap(() => discoverWifiDevices()));
+  ipcMain.handle(
+    IPC.DEVICE_WIFI_PAIR,
+    wrap((_e, address: string, code: string) => pairWifiDevice(address, code)),
+  );
+
+  /* 控件树（v1.1.29）：每次调用都重新 dump，不做缓存 */
+  ipcMain.handle(IPC.UI_DUMP, wrap((_e, serial?: string) => dumpUiTree(serial)));
+
+  /* 性能采样（v1.1.29）：界面按固定节奏调，服务端只负责「采一次」 */
+  ipcMain.handle(
+    IPC.PERF_SAMPLE,
+    wrap((_e, serial: string | undefined, pkg?: string) => samplePerf(serial, pkg)),
+  );
+  ipcMain.handle(
+    IPC.PERF_RESET,
+    wrap((_e, serial?: string) => {
+      resetPerfBaseline(serial);
+      return true;
+    }),
+  );
+
+  /* 设备文件管理器（v1.1.29）：只做设备侧浏览与增删改，传输仍走 file:push / file:pull */
+  ipcMain.handle(
+    IPC.DEVFS_LIST,
+    wrap((_e, serial: string | undefined, path: string) => listDeviceDir(serial, path)),
+  );
+  ipcMain.handle(
+    IPC.DEVFS_MKDIR,
+    wrap((_e, serial: string | undefined, path: string) => mkdirDevice(serial, path)),
+  );
+  ipcMain.handle(
+    IPC.DEVFS_RENAME,
+    wrap((_e, serial: string | undefined, from: string, to: string) =>
+      renameDevice(serial, from, to),
+    ),
+  );
+  ipcMain.handle(
+    IPC.DEVFS_DELETE,
+    wrap((_e, serial: string | undefined, paths: string[]) => deleteDevice(serial, paths)),
+  );
+
   ipcMain.handle(IPC.DEVICE_ADB_START, wrap(() => adbStartServer()));
   ipcMain.handle(IPC.DEVICE_ADB_KILL, wrap(() => adbKillServer()));
 
@@ -510,6 +564,10 @@ export function registerIpc() {
   ipcMain.handle(
     IPC.MIRROR_BAR_SET_AIRPLANE,
     wrap((_e, on: boolean) => setMirrorAirplane(!!on)),
+  );
+  ipcMain.handle(
+    IPC.MIRROR_BAR_REENTER,
+    wrap((_e, mode: 'soft' | 'hard') => reenterMirrorApp(mode === 'hard' ? 'hard' : 'soft')),
   );
 
   /* ---------------- 文件 ---------------- */
@@ -941,6 +999,13 @@ export function registerIpc() {
     IPC.APP_SET_ENABLED,
     wrap((_e, serial: string | undefined, pkg: string, enabled: boolean) =>
       setAppEnabled(serial, pkg, enabled),
+    ),
+  );
+
+  ipcMain.handle(
+    IPC.APP_PERM_SET,
+    wrap((_e, serial: string | undefined, pkg: string, permission: string, grant: boolean) =>
+      setAppPermission(serial, pkg, permission, grant),
     ),
   );
 

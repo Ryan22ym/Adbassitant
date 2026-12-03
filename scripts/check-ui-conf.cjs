@@ -215,7 +215,18 @@ const FACTORY_NAV = [
  * ⚠️ 标签名与内容块的 Card 标题不是一回事：标签叫「Monkey 测试」，
  *    切过去以后那块 Card 的标题是「Monkey 稳定性测试」。
  */
-const FACTORY_TABS = ['截图', '录屏', '分辨率', 'Monkey 测试', '安装安装包', '文件传输', 'Logcat 导出'];
+/* v1.1.29：文件传输改名「文件管理」，并新增「性能监控」「UI 检查器」两个标签 */
+const FACTORY_TABS = [
+  '截图',
+  '录屏',
+  '分辨率',
+  'Monkey 测试',
+  '安装安装包',
+  '文件管理',
+  'Logcat 导出',
+  '性能监控',
+  'UI 检查器',
+];
 
 /** 工具页里「Monkey」的：标签名 / Card 标题（两处写法不同，见上） */
 const MONKEY_TAB = 'Monkey 测试';
@@ -480,7 +491,7 @@ async function runInstalled() {
 
     await gotoPage(s.page, '/tools');
     const tabs = await waitForPage(s.page, READ_TABS);
-    eq(tabs, '安装版 出厂「常用工具」标签顺序 = 7 项', FACTORY_TABS);
+    eq(tabs, '安装版 出厂「常用工具」标签顺序 = 9 项', FACTORY_TABS);
   } finally {
     s.cdp.close();
     await killInstalled(s.pid);
@@ -534,8 +545,10 @@ async function runInstalled() {
       '录屏',
       '分辨率',
       '安装安装包',
-      '文件传输',
+      '文件管理',
       'Logcat 导出',
+      '性能监控',
+      'UI 检查器',
     ]);
 
     await s.page.evalJS(CLICK_TAB_EXPR(MONKEY_TAB));
@@ -649,7 +662,7 @@ async function run() {
   eq(nav0, '阶段0 出厂导航顺序 = 10 项（连点器出厂关闭）', FACTORY_NAV);
 
   const tabs0 = await waitFor(win, READ_TABS);
-  eq(tabs0, '阶段0 出厂「常用工具」标签顺序 = 7 项', FACTORY_TABS);
+  eq(tabs0, '阶段0 出厂「常用工具」标签顺序 = 9 项', FACTORY_TABS);
 
   /* 出厂 panels：mirror.hotkeys=false / tools.monkey=false 是刻意收起的 */
   await goto(win, '/mirror');
@@ -739,7 +752,7 @@ async function run() {
   eq(
     tabs1,
     '阶段1 工具页标签 = monkey 提前 + 关掉 screenshot/record',
-    ['Monkey 测试', '分辨率', '安装安装包', '文件传输', 'Logcat 导出'],
+    ['Monkey 测试', '分辨率', '安装安装包', '文件管理', 'Logcat 导出', '性能监控', 'UI 检查器'],
   );
 
   /* 折叠：出厂收起 → 展开 */
@@ -785,7 +798,7 @@ async function run() {
   eq(nav2, '阶段2 layout.json 写坏 + features 整份关掉 → 全部回落出厂形态', FACTORY_NAV);
 
   const tabs2 = await waitFor(win, READ_TABS);
-  eq(tabs2, '阶段2 工具页标签也回落出厂 7 项', FACTORY_TABS);
+  eq(tabs2, '阶段2 工具页标签也回落出厂 9 项', FACTORY_TABS);
 
   await goto(win, '/mirror');
   const hot2 = await readCard(win, '快捷键');

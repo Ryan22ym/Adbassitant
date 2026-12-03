@@ -146,6 +146,23 @@ export default function AppsPage() {
     }
   };
 
+  /* ---------- 单个权限的授予 / 撤销（v1.1.29，可逆，不做二次确认） ---------- */
+  const togglePerm = async (pkg: string, perm: string, granted: boolean) => {
+    if (!current) return;
+    setBusy(`${pkg}:perm`);
+    try {
+      await call(() => window.adbApi.setAppPermission(current.serial, pkg, perm, !granted), {
+        silent: true,
+      });
+      toast('success', granted ? '已撤销' : '已授予', perm.replace(/^android\.permission\./, ''));
+      await openDetail(pkg);
+    } catch (e) {
+      toast('error', '操作失败', (e as Error).message);
+    } finally {
+      setBusy('');
+    }
+  };
+
   /* ---------- 单应用操作 ---------- */
   const doAction = async (
     pkg: string,
@@ -567,7 +584,7 @@ export default function AppsPage() {
                   onClick={() => doAction(selected, 'extract')}
                   loading={busy === `${selected}:extract`}
                 >
-                  提取 APK
+                  导出 APK
                 </Button>
                 <Button
                   variant="default"
@@ -613,14 +630,28 @@ export default function AppsPage() {
               {detail?.permissions && detail.permissions.length > 0 && (
                 <div className="app-perms">
                   <span className="field-label">
-                    申请权限 <em className="field-hint">{detail.permissions.length} 项</em>
+                    权限{' '}
+                    <em className="field-hint">
+                      {(detail.grantedPermissions ?? []).filter((p) => detail.permissions!.includes(p))
+                        .length}{' '}
+                      / {detail.permissions.length} 已授予 · 点击切换
+                    </em>
                   </span>
                   <div className="perm-list">
-                    {detail.permissions.map((p) => (
-                      <span key={p} className="perm-chip mono" title={p}>
-                        {p.replace(/^android\.permission\./, '')}
-                      </span>
-                    ))}
+                    {detail.permissions.map((p) => {
+                      const on = (detail.grantedPermissions ?? []).includes(p);
+                      return (
+                        <button
+                          key={p}
+                          type="button"
+                          className={`perm-chip mono${on ? ' on' : ''}`}
+                          title={`${p}\n${on ? '已授予，点击撤销' : '未授予，点击授予'}`}
+                          onClick={() => void togglePerm(detail.packageName, p, on)}
+                        >
+                          {p.replace(/^android\.permission\./, '')}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               )}

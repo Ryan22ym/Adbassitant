@@ -6,9 +6,12 @@
 
 .tabs {
   display: flex;
+  /* v1.1.29 加了两个标签（性能监控 / UI 检查器）后，960 最小窗口下 9 个标签
+     一行放不下。原来靠 overflow-x:auto 横滚，但滚动条不可见 —— 用户只会觉得
+     「最后两个标签不见了」。改成换行：多占一行，但入口都在。 */
+  flex-wrap: wrap;
   gap: 2px;
   padding: 6px 10px;
-  overflow-x: auto;
 }
 
 .tab {
@@ -1614,6 +1617,17 @@
 
 .update-card .card-head-text {
   flex: 0 0 auto;
+}
+
+/*
+ * 信息行两列排（v1.1.31）。
+ *
+ * 去掉「更新源」「运行库指纹」之后只剩 4 条，默认的 repeat(auto-fill, minmax(230px,1fr))
+ * 在 1000px 宽的卡片里会排成「3 + 1」—— 第二行只有一条，右边一大片空白，
+ * 看着像漏了一格。固定两列后是规整的 2×2，窄窗口下也不会跳成别的形状。
+ */
+.update-kv {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 /*
@@ -3870,4 +3884,370 @@
 
 .ai-md-table code {
   white-space: nowrap;
+}
+
+/* ---------------- 无线调试配对（v1.1.29） ---------------- */
+.mdns-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 180px;
+  overflow: auto;
+  padding: 2px;
+}
+
+.mdns-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.mdns-item:hover {
+  border-color: var(--accent);
+}
+
+.mdns-item.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.mdns-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mdns-addr {
+  color: var(--text-secondary);
+}
+
+/* ---------------- Logcat 高亮（v1.1.29） ---------------- */
+/* <mark> 默认是黄底黑字，深色主题下刺眼；统一改成主题色淡底 + 正常文字色 */
+.log-hl {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: 2px;
+  padding: 0 1px;
+  font-weight: 600;
+}
+
+/* ---------------- 设备文件管理器（v1.1.29） ---------------- */
+.devfs-list {
+  min-height: 240px;
+  max-height: 360px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-surface);
+}
+
+.devfs-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  font-size: 12.5px;
+  border-bottom: 1px solid var(--border);
+  cursor: default;
+  user-select: none;
+}
+
+.devfs-row:last-child {
+  border-bottom: 0;
+}
+
+.devfs-row:hover {
+  background: var(--bg-surface-2);
+}
+
+.devfs-row.is-sel {
+  background: var(--accent-soft);
+}
+
+.devfs-ico {
+  display: flex;
+  flex: none;
+  color: var(--text-tertiary);
+}
+
+.devfs-row.is-dir .devfs-ico {
+  color: var(--accent);
+}
+
+.devfs-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.devfs-tag {
+  flex: none;
+  font-size: 10.5px;
+  line-height: 15px;
+  padding: 0 3px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  color: var(--text-tertiary);
+}
+
+.devfs-size {
+  flex: none;
+  width: 76px;
+  text-align: right;
+  color: var(--text-secondary);
+}
+
+.devfs-time {
+  flex: none;
+  width: 84px;
+  text-align: right;
+  color: var(--text-tertiary);
+}
+
+/* ---------------- 权限 chip 可点击（v1.1.29） ---------------- */
+.perm-chip {
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+
+.perm-chip:hover {
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+
+/* 已授予：实心淡底，一眼能看出哪些是「给了」的 */
+.perm-chip.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* 列头：和设备行用同一套列宽，靠同样写死的 76/84px 对齐 */
+.devfs-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  font-size: 11px;
+  color: var(--text-tertiary);
+  border-bottom: 1px solid var(--border);
+}
+
+/* ---------------- 性能监控（v1.1.29） ---------------- */
+.perf-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.perf-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px 8px;
+  background: var(--bg-surface);
+  min-width: 0;
+}
+
+.perf-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 2px;
+}
+
+.spark-top {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 2px;
+}
+
+.spark-v {
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.spark-v em {
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 400;
+  color: var(--text-tertiary);
+  margin-left: 2px;
+}
+
+.spark svg {
+  display: block;
+  margin-top: 2px;
+}
+
+.perf-sub {
+  font-size: 11.5px;
+  color: var(--text-tertiary);
+  margin-top: 6px;
+}
+
+/* ---------------- 多设备批量操作（v1.1.29） ---------------- */
+.batch-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-surface-2);
+}
+
+.batch-count {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.dev-check {
+  display: flex;
+  align-items: center;
+  flex: none;
+  padding-right: 2px;
+}
+
+.dev-check input {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.dev-check input:disabled {
+  cursor: default;
+}
+
+/* ---------------- UI 检查器（v1.1.29） ---------------- */
+.insp-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+}
+
+.insp-view,
+.insp-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* 截图容器**必须贴着图片**：高亮框是按图片的百分比定位的，
+   容器比图片宽（居中留黑边）会让框整体偏移 */
+.insp-view {
+  align-items: flex-start;
+}
+
+.insp-shot {
+  position: relative;
+  display: inline-block;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #0b0b0d;
+  max-height: 520px;
+}
+
+.insp-shot img {
+  display: block;
+  max-width: 100%;
+  max-height: 520px;
+  width: auto;
+  height: auto;
+}
+
+.insp-box {
+  position: absolute;
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35) inset;
+  pointer-events: none;
+}
+
+.insp-tree {
+  max-height: 380px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-surface);
+}
+
+.insp-row {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.insp-row:hover {
+  background: var(--bg-surface-2);
+}
+
+.insp-row.is-sel {
+  background: var(--accent-soft);
+}
+
+.insp-cls {
+  flex: none;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+.insp-row.is-click .insp-cls {
+  color: var(--accent);
+}
+
+.insp-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+
+.insp-props {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+/* 属性面板：kv-key 全局是 uppercase（中文标签用不到），英文键要保持小写 */
+.insp-kv .kv-key {
+  text-transform: none;
+  letter-spacing: 0;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 11px;
+}
+
+.insp-props {
+  width: 100%;
 }
