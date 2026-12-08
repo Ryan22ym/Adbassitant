@@ -183,7 +183,7 @@
   --bg-surface-2: #fafbfc;
   --bg-hover: #eef0f3;
   --bg-active: #e3e7eb;
-  --bg-inset: #f8f9fa;
+  --bg-inset: var(--bg-app);
   --border: #e3e6ea;
   --border-strong: #cbd0d7;
   --text-primary: #1a1d21;
@@ -210,7 +210,7 @@
   --text-primary: #e8ebf0;
   --text-secondary: #9aa4b2;
   --text-tertiary: #6b7686;
-  --text-inverse: #16181d;
+  /* --text-inverse 与默认深色块同值，靠继承，不重复写 */
   --accent: #a3aebb;
   --accent-hover: #bcc6d2;
   --accent-soft: #242932;
@@ -227,7 +227,7 @@
   --bg-surface-2: #f8fcfd;
   --bg-hover: #e8f1f6;
   --bg-active: #daeaf2;
-  --bg-inset: #f2f8fb;
+  --bg-inset: var(--bg-app);
   --border: #dce8ef;
   --border-strong: #bcd2de;
   --text-primary: #16232b;
@@ -271,7 +271,7 @@
   --bg-surface-2: #f7faff;
   --bg-hover: #e2ecfb;
   --bg-active: #cfe0f8;
-  --bg-inset: #eff5fd;
+  --bg-inset: var(--bg-app);
   --border: #d5e2f6;
   --border-strong: #b0c8ea;
   --text-primary: #14203a;
@@ -315,7 +315,7 @@
   --bg-surface-2: #f9fafc;
   --bg-hover: #e7ebf1;
   --bg-active: #dae1e9;
-  --bg-inset: #f4f6f9;
+  --bg-inset: var(--bg-app);
   --border: #dee3ea;
   --border-strong: #c0c9d5;
   --text-primary: #171b22;
@@ -342,7 +342,7 @@
   --text-primary: #e9ecf1;
   --text-secondary: #98a3b3;
   --text-tertiary: #6d7889;
-  --text-inverse: #16181d;
+  /* --text-inverse 与默认深色块同值，靠继承，不重复写 */
   --accent: #8fa3c4;
   --accent-hover: #a9bad6;
   --accent-soft: #212834;
@@ -359,7 +359,7 @@
   --bg-surface-2: #fefbfc;
   --bg-hover: #fbebf1;
   --bg-active: #f7dee8;
-  --bg-inset: #fdf8fa;
+  --bg-inset: var(--bg-app);
   --border: #f6e4eb;
   --border-strong: #e9c9d6;
   --text-primary: #2f2029;
@@ -403,7 +403,7 @@
   --bg-surface-2: #fefafb;
   --bg-hover: #fce8ec;
   --bg-active: #f9d9e0;
-  --bg-inset: #fdf7f8;
+  --bg-inset: var(--bg-app);
   --border: #f6e0e4;
   --border-strong: #ebc2ca;
   --text-primary: #331e23;
