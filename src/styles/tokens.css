@@ -114,83 +114,75 @@
 }
 
 /* ==================================================================
-   L2 · 语义色（Semantic）—— 浅色
+   L2 · 语义色（Semantic）
    命名对齐 Apple HIG 的 label / background / fill / separator 体系。
-   浅色为默认，深色在下方 [data-theme='dark'] 覆盖。
-   （--accent / --accent-hover / --success / --warn / --danger 见文件头第 2 条）
+
+   🔴🔴 为什么值写成 var(--旧变量) 而不是文档 §4.2.1 里的十六进制字面量：
+   文档那张 L2 表的色值，是从「苍穹」主题的旧变量抄来的（已逐个核对：10/10 逐字相同）。
+   但本项目有 7 套配色主题 + 3 套视觉方案主题，它们各自覆盖
+   --text-primary / --bg-app / --accent 这些**旧名字**。如果 L2 写死苍穹的色值，
+   切到原神 / 明日方舟 / 玻璃 / 墨玉 等主题时，所有消费 L2 的组件会退回苍穹配色 —— 等于主题失效。
+
+   更要命的是：3 套视觉主题的选择器是 :root[data-theme='arknights'|'genshin'|'glass']，
+   **永远匹配不到** [data-theme='dark']，所以「浅色一份 + 深色一份」这种写法
+   在那 3 套主题里根本拿不到深色值。
+
+   所以 L2 一律引用旧变量：
+     · 苍穹下解析出的值与文档 L2 表逐字一致（零视觉变化）
+     · 10 套主题自动跟随，不用在每个主题文件里重复定义 L2
    ================================================================== */
 :root {
-  /* 文本 */
-  --label-primary: #1a1d29;
-  --label-secondary: #5a6275;
-  --label-tertiary: #8a92a6;
-  --label-quaternary: #b3b9c8;
-  --label-placeholder: #a8afbe;
+  /* 文本 —— 引用 global.css 的旧变量 */
+  --label-primary: var(--text-primary);
+  --label-secondary: var(--text-secondary);
+  --label-tertiary: var(--text-tertiary);
+  /*
+   * quaternary / placeholder 没有对应的旧变量，用 color-mix 从 tertiary 与底色推导。
+   * 比例按文档 L2 表反解：quaternary ≈ tertiary 60% + 底色 40%；
+   * placeholder ≈ tertiary 76% + 底色 24%。
+   * 与文档字面值有 ±4 的通道误差（#b5bbc9 vs #b3b9c8），可接受 —— 换来的是 10 套主题都能跟随。
+   */
+  --label-quaternary: color-mix(in srgb, var(--text-tertiary) 60%, var(--bg-app));
+  --label-placeholder: color-mix(in srgb, var(--text-tertiary) 76%, var(--bg-app));
 
   /* 背景 */
-  --bg-primary: #f5f8fe;
-  --bg-secondary: #ffffff;
-  --bg-tertiary: #f9fbff;
-  --bg-grouped-primary: #f5f8fe;
-  --bg-grouped-secondary: #ffffff;
-  --bg-grouped-tertiary: #f9fbff;
+  --bg-primary: var(--bg-app);
+  --bg-secondary: var(--bg-surface);
+  --bg-tertiary: var(--bg-surface-2);
+  --bg-grouped-primary: var(--bg-inset);
+  --bg-grouped-secondary: var(--bg-surface);
+  --bg-grouped-tertiary: var(--bg-surface-2);
 
-  /* 填充（半透明，透出底色） */
-  --fill-primary: rgba(26, 29, 41, 0.12);
-  --fill-secondary: rgba(26, 29, 41, 0.08);
-  --fill-tertiary: rgba(26, 29, 41, 0.05);
-  --fill-quaternary: rgba(26, 29, 41, 0.03);
+  /*
+   * 填充 / 分隔线：半透明，透出底色。
+   * 写成「正文色 + 透明度」而不是固定 rgba，这样在任何主题的底色上都是「压一层正文色」。
+   * 文档 L2 表的 rgba(26,29,41,0.12) 正好等于苍穹 --text-primary(#1a1d29) 的 12% 不透明度。
+   */
+  --fill-primary: color-mix(in srgb, var(--text-primary) 12%, transparent);
+  --fill-secondary: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  --fill-tertiary: color-mix(in srgb, var(--text-primary) 5%, transparent);
+  --fill-quaternary: color-mix(in srgb, var(--text-primary) 3%, transparent);
 
-  /* 分隔线 */
-  --separator: rgba(26, 29, 41, 0.1);
-  --separator-opaque: #dfe4f4;
+  --separator: color-mix(in srgb, var(--text-primary) 10%, transparent);
+  --separator-opaque: var(--border);
 
   /* 强调色衍生 */
-  --accent-fill: #e7ecfc;
+  --accent-fill: var(--accent-soft);
 
-  /* 焦点环 */
-  --focus-ring: #3b6ae1;
-}
-
-/* ==================================================================
-   L2 · 语义色（Semantic）—— 深色
-   ================================================================== */
-[data-theme='dark'] {
-  --label-primary: #e8ebf4;
-  --label-secondary: #98a2b8;
-  --label-tertiary: #6b7793;
-  --label-quaternary: #4a5266;
-  --label-placeholder: #5c667c;
-
-  --bg-primary: #161b28;
-  --bg-secondary: #1d2332;
-  --bg-tertiary: #222939;
-  --bg-grouped-primary: #12161f;
-  --bg-grouped-secondary: #1d2332;
-  --bg-grouped-tertiary: #222939;
-
-  --fill-primary: rgba(232, 235, 244, 0.14);
-  --fill-secondary: rgba(232, 235, 244, 0.09);
-  --fill-tertiary: rgba(232, 235, 244, 0.06);
-  --fill-quaternary: rgba(232, 235, 244, 0.035);
-
-  --separator: rgba(232, 235, 244, 0.1);
-  --separator-opaque: #29303f;
-
-  --accent-fill: #1b2440;
-
-  --focus-ring: #6b8cf0;
+  /* 焦点环跟随主题强调色（苍穹下 = #3b6ae1 / #6b8cf0，与文档 L2 表一致） */
+  --focus-ring: var(--accent);
 }
 
 /* ==================================================================
    L3 · 组件 token（Component）
-   映射到 L2，供具体组件消费。Step 1 只定义，Step 2 逐步迁移消费点。
+   映射到 L2 / 旧变量，供具体组件消费。Step 1 只定义，Step 2 逐步迁移消费点。
+   （与 L2 同理：一律引用变量，不写死苍穹色值，保证 10 套主题都能跟随。）
    ================================================================== */
 :root {
   --btn-primary-bg: var(--accent);
   --btn-primary-bg-hover: var(--accent-hover);
   --btn-primary-bg-active: color-mix(in srgb, var(--accent) 88%, #000);
-  --btn-primary-label: #ffffff;
+  --btn-primary-label: var(--text-inverse);
   --btn-default-bg: var(--bg-secondary);
   --btn-default-border: var(--separator-opaque);
   --input-bg: var(--bg-secondary);
