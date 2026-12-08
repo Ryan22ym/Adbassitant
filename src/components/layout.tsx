@@ -22,13 +22,11 @@ import brandIcon from '@/assets/app-icon.png';
  *    在主色和侧栏都换掉之后，那块图标是整屏唯一的异色，特别扎眼。
  */
 import brandIconGenshin from '@/assets/logo-genshin.png';
-import brandIconArknights from '@/assets/logo-arknights.png';
 import './layout.css';
 
 /** 主题 → 配套品牌标记。表里没有的主题用主图标（浅色 / 深色 / 透明玻璃） */
 const THEME_BRAND: Record<string, string> = {
   genshin: brandIconGenshin,
-  arknights: brandIconArknights,
 };
 
 /* ------------------------------------------------------------------ */

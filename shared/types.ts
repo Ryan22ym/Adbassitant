@@ -1200,7 +1200,6 @@ export type GlassTintId = 'blue' | 'pink' | 'gray' | 'pearl';
  *   'genshin' 原神 —— 一套**自成一体**的视觉方案：自带配色（暖金写死，不给切）、
  *             描边、角饰、圆角尺度。它**没有深色变体**：选中即锁定这一套外观，
  *             不参与浅/深切换（所以它和 light/dark 是并列关系，不是 light/dark 的下级）。
- *   'arknights' 明日方舟 —— 同上一条的定位，白面板 / 近黑侧栏 / 标志蓝 / 全直角。
  *
  * 和「主题色」是两条**互相独立**的轴，别混：
  *   accent（主题色）只换一组颜色，界面骨架、质感、形状全不变；
@@ -1223,12 +1222,11 @@ export type GlassTintId = 'blue' | 'pink' | 'gray' | 'pearl';
  *   两个专属参数（glassOpacity / glassRoughness）存在 AppSettings 里。
  *   它同样没有深色变体：选中即锁定这一套外观。
  *
- * 'arknights'（v1.1.17）：**明日方舟** —— 和 genshin 同一个级、同一套接入方式：
- *   白面板 + 近黑侧栏 + 标志蓝 #49aefb + 全直角 + 右上角斜切角标。
- *   配色按用户三张实机截图逐点取样（见 theme-arknights.css 文件头）。
- *   同样锁死 accent（蓝是它视觉的一部分），同样没有深色变体。
+ * 🔴 'arknights' 明日方舟已于 UI 2.0 摘除（小杨决定只留原神）。
+ *    老 settings.json 里若还存着这个值，store/app.ts 的 isUiTheme 会判 false，
+ *    经 setSettings 回落成浅色 —— 不会崩、不会卡在半套主题上。
  */
-export type ThemeId = 'light' | 'dark' | 'system' | 'genshin' | 'glass' | 'arknights';
+export type ThemeId = 'light' | 'dark' | 'system' | 'genshin' | 'glass';
 
 /**
  * 主窗口的尺寸与位置（v1.1.16）。

@@ -114,8 +114,8 @@ const GLASS_BACKDROPS: { value: GlassBackdropMode; label: string }[] = [
 /**
  * 主题模式清单（v1.1.11 起同级多选一）。
  *
- * 「原神」「明日方舟」和浅色/深色是**平级**的选项，不是主题色、也不是浅/深的下级：
- * 它们是一整套自成一体、且**没有深色变体**的视觉方案
+ * 「原神」和浅色/深色是**平级**的选项，不是主题色、也不是浅/深的下级：
+ * 它是一整套自成一体、且**没有深色变体**的视觉方案
  * （配色 + 描边 + 角饰 + 圆角尺度，见 shared/types.ts 的 ThemeId）。
  *
  * ⚠️ 这类主题自带固定配色，所以它生效时主题色那一行换成一句说明 ——
@@ -125,43 +125,36 @@ const GLASS_BACKDROPS: { value: GlassBackdropMode; label: string }[] = [
  * 扩展位：加新主题时这里加一项 + 建一个 theme-<id>.css + 往
  *    store/app.ts 的 UI_THEMES 里加 id 即可（那张清单的注释列了全部五处）。
  *
- * 🔴 v1.1.17：**「明日方舟」暂时不对外露出**，用 `hidden: true` 收起来 ——
- *    它这一轮还在打磨（底图 / 玻璃面板都还在调），不想让用户切进去。
- *    注意是「留在数组里 + hidden」而不是从数组删掉，两个理由：
- *      ① 回归脚本靠真实点击这个分段项切主题（check-arknights 全程如此）；
- *      ② 当前主题本来就是 arknights 时，删掉选项会让分段控件一个都不高亮。
- *    ⚠️ 恢复入口：把那行的 `hidden: true` 删掉即可，别去动别的地方。
- *    ⚠️ 收起入口 ≠ 撤掉主题：`data-theme='arknights'`、theme-arknights.css、
- *       UI_THEMES 白名单全都照常生效，已经停在这个主题上的用户不受影响。
+ * 🔴 UI 2.0：明日方舟已整主题摘除（小杨决定只留原神），不再有 hidden 项。
+ *    老 settings.json 里存着 'arknights' 的用户，由 store 的 isUiTheme 白名单
+ *    判 false → setSettings 回落成浅色，不会卡在半套主题上。
  *
  * 「透明玻璃」（v1.1.13）和原神同类（都是自成一套的主题），但改造范围更大：
  * 它还要**窗口本身**透明无边框（主进程配合），并自带两个可调参数 ——
  * 见下面 theme === 'glass' 那两个滑杆。
  */
 const THEME_MODES: {
-  value: 'light' | 'dark' | 'genshin' | 'glass' | 'arknights';
+  value: 'light' | 'dark' | 'genshin' | 'glass';
   label: string;
   hidden?: boolean;
 }[] = [
   { value: 'light', label: '浅色' },
   { value: 'dark', label: '深色' },
   { value: 'genshin', label: '原神' },
-  { value: 'arknights', label: '明日方舟', hidden: true },
   { value: 'glass', label: '透明玻璃' },
 ];
 
 /**
  * 「配色写死在主题里、不给切」的主题 → 设置页那一行显示的解释。
  *
- * 用一张表而不是 `theme === 'genshin' ? … : theme === 'arknights' ? …`：
+ * 用一张表而不是 `theme === 'genshin' ? … : …`：
  * 加第三个同类主题时只要加一行，渲染处不用动（以前那种写法每加一个主题
  * 就得改一遍嵌套三元，最容易在渲染分支里漏掉新主题，症状是明明锁了色、
  * 设置页却还摆着主题色选择器，用户点了没反应）。
  */
-const FIXED_ACCENT_NOTE: Partial<Record<'genshin' | 'arknights', string>> = {
+const FIXED_ACCENT_NOTE: Partial<Record<'genshin', string>> = {
   // 原神主题的配色说明已去掉（用户反馈是废话），保留空串就不会渲染那一行
   genshin: '',
-  arknights: '明日方舟主题使用固定配色（白面板 / 标志蓝），不提供主题色切换',
 };
 
 /**
@@ -425,7 +418,7 @@ export default function SettingsPage() {
     }
   };
 
-  const changeTheme = (t: 'light' | 'dark' | 'genshin' | 'glass' | 'arknights') => {
+  const changeTheme = (t: 'light' | 'dark' | 'genshin' | 'glass') => {
     applyTheme(t);
     update({ theme: t });
   };
@@ -554,29 +547,19 @@ export default function SettingsPage() {
         <Field label="主题模式">
           <Segmented
             value={theme}
-            onChange={(v) => changeTheme(v as 'light' | 'dark' | 'genshin' | 'glass' | 'arknights')}
+            onChange={(v) => changeTheme(v as 'light' | 'dark' | 'genshin' | 'glass')}
             options={THEME_MODES}
           />
-          {/*
-            入口收起期间（THEME_MODES 里 arknights 带 hidden）当前主题不在可见选项里，
-            分段控件会「一个都不高亮」—— 不交代一句，正在用这个主题的人会以为界面坏了。
-            ⚠️ 恢复入口时这段一起删掉。
-          */}
-          {theme === 'arknights' && (
-            <div className="text-dim">
-              当前使用的主题还在调整中，暂不提供切换入口；点上面任意一项即可换到其它主题。
-            </div>
-          )}
         </Field>
 
         {/*
           主题色 / 底图那一块，按主题分三种形态（v1.1.14 起，v1.1.17 起用表驱动）：
-          · 原神 / 明日方舟 → 配色是它视觉的一部分（暖金 / 标志蓝），不提供切换，
+          · 原神             → 配色是它视觉的一部分（暖金），不提供切换，
                               只留一句交代（文案见 FIXED_ACCENT_NOTE）；
           · 透明玻璃        → 「底图模式（壁纸 / 主题色）」+ 色系选择，两者**互斥**；
           · 浅色 / 深色     → 主题色（7 套 + 自定义色盘）。
         */}
-        {theme === 'genshin' || theme === 'arknights' ? (
+        {theme === 'genshin' ? (
           FIXED_ACCENT_NOTE[theme] ? (
             <div className="field accent-field">
               <span className="field-label">主题色</span>

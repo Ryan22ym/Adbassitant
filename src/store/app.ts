@@ -86,7 +86,7 @@ function paintGlassTint(tint: GlassTintId): void {
  *    ④ SettingsPage 的 THEME_MODES
  *    ⑤ layout.tsx 的 brandMark（配套 logo）
  */
-const UI_THEMES = ['light', 'dark', 'genshin', 'glass', 'arknights'] as const;
+const UI_THEMES = ['light', 'dark', 'genshin', 'glass'] as const;
 export type UiTheme = (typeof UI_THEMES)[number];
 
 function isUiTheme(v: unknown): v is UiTheme {
@@ -256,8 +256,8 @@ interface AppState {
    * 选中就锁定这一套外观，不参与浅/深切换。
    * 'system' 是早期遗留值，在 setSettings 里就已经解析成 light/dark，这里不出现。
    */
-  theme: 'light' | 'dark' | 'genshin' | 'glass' | 'arknights';
-  applyTheme: (t: 'light' | 'dark' | 'genshin' | 'glass' | 'arknights') => void;
+  theme: 'light' | 'dark' | 'genshin' | 'glass';
+  applyTheme: (t: 'light' | 'dark' | 'genshin' | 'glass') => void;
 
   /*
    * 透明玻璃主题的两个可调参数（v1.1.13）。

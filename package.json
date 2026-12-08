@@ -93,7 +93,6 @@
     "check:mirror-reveal": "python scripts/run-electron.py scripts/check-mirror-reveal.cjs --watch ui-shots/_mirror-reveal.log --until \"MIRROR REVEAL CHECK DONE\" --timeout 300",
     "check:mirror-bar-topmost": "python scripts/run-electron.py scripts/check-mirror-bar-topmost.cjs --watch ui-shots/_mirror-bar-top.log --until \"MIRROR BAR TOPMOST CHECK DONE\" --timeout 300",
     "check:genshin": "python scripts/run-electron.py scripts/check-genshin.cjs --watch ui-shots/_genshin.log --until \"GENSHIN CHECK DONE\" --timeout 300",
-    "check:arknights": "python scripts/run-electron.py scripts/check-arknights.cjs --watch ui-shots/_arknights.log --until \"ARKNIGHTS CHECK DONE\" --timeout 300",
     "check:theme-ext": "python scripts/run-electron.py scripts/check-theme-ext.cjs --watch ui-shots/_theme-ext.log --until \"THEME EXT CHECK DONE\" --timeout 600",
     "check:titlebar-scrim": "python scripts/run-electron.py scripts/check-titlebar-scrim.cjs --watch ui-shots/_titlebar-scrim.log --until \"TITLEBAR SCRIM CHECK DONE\" --timeout 240",
     "check:titlebar-symbol": "python scripts/run-electron.py scripts/check-titlebar-symbol.cjs --watch ui-shots/_titlebar-symbol.log --until \"TITLEBAR SYMBOL CHECK DONE\" --timeout 300",
