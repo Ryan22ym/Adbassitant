@@ -1,0 +1,179 @@
+/* ==================================================================
+   ToolsPage.css —— 由 pages.css 拆分而来（UI 2.0 · Step 3.4）
+   ------------------------------------------------------------------
+   🔴 本文件由 scripts/split-pages-css.py 从 pages.css 机械搬运生成，
+      章节顺序与原文件完全一致，层叠结果不变。
+      手工改动请直接改这里；如需重新生成，先确认 pages.css 已不再被引用。
+   ================================================================== */
+
+/* ---------------- 截图 ---------------- */
+
+.shot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: var(--sp-4);
+}
+
+.shot-card {
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: var(--bg-surface-2);
+  transition: box-shadow var(--t-fast), transform var(--t-fast);
+}
+
+.shot-card:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+}
+
+.shot-thumb {
+  aspect-ratio: 9 / 16;
+  background: var(--bg-inset);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.shot-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.shot-meta {
+  padding: var(--sp-2) var(--sp-3) var(--sp-1);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.shot-name {
+  font-size: var(--ts-caption);
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+}
+
+.shot-actions {
+  padding: 0 var(--sp-2) var(--sp-2);
+}
+
+/* ---------------- 录屏 ---------------- */
+
+.record-out {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--bg-inset);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  font-size: var(--ts-footnote);
+  overflow: hidden;
+}
+
+.record-out .mono {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  user-select: text;
+}
+
+/* ---------------- 分辨率 ---------------- */
+
+.res-current {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--sp-4);
+}
+
+.res-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: var(--sp-3) var(--sp-3);
+  background: var(--bg-inset);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+.res-label {
+  font-size: var(--ts-caption);
+  color: var(--text-tertiary);
+}
+
+.res-value {
+  font-size: var(--ts-headline);
+  font-weight: 620;
+  font-family: var(--font-mono);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  letter-spacing: -0.01em;
+}
+
+.res-value.accent {
+  color: var(--accent);
+}
+
+/* ---------------- 文件列表 ---------------- */
+
+.file-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  max-height: 190px;
+  overflow-y: auto;
+  padding: var(--sp-2);
+  background: var(--bg-inset);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+.file-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-sm);
+  font-size: var(--ts-callout);
+}
+
+.file-item:hover {
+  background: var(--bg-hover);
+}
+
+.file-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--ts-caption);
+  user-select: text;
+}
+
+.file-remove {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--r-sm);
+  color: var(--text-tertiary);
+  font-size: var(--ts-headline);
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.file-remove:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
+}

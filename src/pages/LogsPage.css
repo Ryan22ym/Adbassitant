@@ -1,0 +1,85 @@
+/* ==================================================================
+   LogsPage.css —— 由 pages.css 拆分而来（UI 2.0 · Step 3.4）
+   ------------------------------------------------------------------
+   🔴 本文件由 scripts/split-pages-css.py 从 pages.css 机械搬运生成，
+      章节顺序与原文件完全一致，层叠结果不变。
+      手工改动请直接改这里；如需重新生成，先确认 pages.css 已不再被引用。
+   ================================================================== */
+
+/* ---------------- 日志页 ---------------- */
+
+.log-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-5);
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.auto-scroll {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--ts-callout);
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+  margin-left: auto;
+}
+
+.auto-scroll input {
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.log-view {
+  border: none;
+  border-radius: 0;
+  max-height: none;
+  min-height: 380px;
+  max-height: calc(100vh - 300px);
+  background: var(--bg-surface);
+}
+
+.log-line.clickable {
+  cursor: pointer;
+}
+
+.log-level-badge {
+  flex: none;
+  width: 34px;
+  text-align: center;
+  font-size: var(--ts-micro);
+  border-radius: var(--r-sm);
+  padding: 1px 0;
+  opacity: 0.9;
+}
+
+.lvb-command {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.lvb-success {
+  background: var(--success-soft);
+  color: var(--success);
+}
+.lvb-warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.lvb-error {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.lvb-info {
+  background: var(--bg-inset);
+  color: var(--text-tertiary);
+}
+
+.log-toggle {
+  flex: none;
+  font-size: var(--ts-caption);
+  color: var(--accent);
+  opacity: 0.85;
+}

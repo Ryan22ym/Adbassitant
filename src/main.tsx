@@ -15,7 +15,31 @@ import MiniWinApp from './components/mini/MiniWinApp';
  */
 import './styles/tokens.css';
 import './styles/global.css';
-import './pages/pages.css';
+/*
+ * 页面样式（UI 2.0 · Step 3.4 由 pages.css 拆出 11 个文件）。
+ * 🔴 顺序**不是**随便排的：pages.css 原来 48 个章节的 owner 是交错的
+ *    （shared / DevicePage / AppsPage / LogcatPage / SettingsPage 各出现 2~3 次），
+ *    按 owner 分组必然重排。已用 scripts/verify-split-cascade.py +
+ *    verify-split-conflict.py + verify-split-descendant.py 三级校验确认：
+ *    重排跨越的 282 个章节对里，**不存在**「同特异度 + 同属性 + 会命中同一元素」的规则对
+ *    （同选择器冲突 0；异选择器冲突 6723 对，经 JSX 类名共现判定后 0 有风险），
+ *    因此本顺序与原单文件在层叠上等价。
+ * 🔴 仍然统一在 main.tsx import，**不要**改成各 tsx 分别 import ——
+ *    逐页 import 会让加载顺序取决于组件树，与原「单文件顺序」不等价，
+ *    而本项目多处靠「同级选择器靠加载顺序分胜负」（见下面主题那几段注释）。
+ *    toolbox.css / packages.css 是早已存在的独立模式，不在本次拆分范围内。
+ */
+import './pages/shared.css';
+import './pages/DevicePage.css';
+import './pages/ToolsPage.css';
+import './pages/CommandPage.css';
+import './pages/LogsPage.css';
+import './pages/AppsPage.css';
+import './pages/LogcatPage.css';
+import './pages/WeakNetworkPage.css';
+import './pages/SettingsPage.css';
+import './pages/AutoClickerPage.css';
+import './pages/AiPage.css';
 /*
  * 主题样式放最后：它要压过 global.css 里的 [data-accent] 变量块，
  * 而两者是同级选择器，只能靠加载顺序分胜负（详见 theme-genshin.css 文件头）。

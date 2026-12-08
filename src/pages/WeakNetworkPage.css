@@ -1,0 +1,410 @@
+/* ==================================================================
+   WeakNetworkPage.css —— 由 pages.css 拆分而来（UI 2.0 · Step 3.4）
+   ------------------------------------------------------------------
+   🔴 本文件由 scripts/split-pages-css.py 从 pages.css 机械搬运生成，
+      章节顺序与原文件完全一致，层叠结果不变。
+      手工改动请直接改这里；如需重新生成，先确认 pages.css 已不再被引用。
+   ================================================================== */
+
+/* ---------------- 弱网模拟 ---------------- */
+
+.wn-layout {
+  display: grid;
+  grid-template-columns: minmax(340px, 1.35fr) minmax(280px, 1fr);
+  gap: var(--sp-4);
+  align-items: start;
+}
+
+@media (max-width: 1000px) {
+  .wn-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.wn-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+.wn-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: var(--sp-3);
+}
+
+.wn-save-bar {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  padding: var(--sp-3) var(--sp-3);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--r-md);
+}
+
+.wn-save-bar .input {
+  flex: 1;
+}
+
+.dir-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  padding: var(--sp-3) var(--sp-3);
+  background: var(--bg-inset);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  font-size: var(--ts-footnote);
+}
+
+.wn-summary {
+  font-size: var(--ts-caption);
+  color: var(--text-primary);
+}
+
+.wn-preset-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.wn-preset {
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg-surface-2);
+  cursor: pointer;
+  /* hover / .active 实际改：border-color / background */
+  transition:
+    background-color var(--t-fast),
+    border-color var(--t-fast);
+}
+
+.wn-preset:hover {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
+.wn-preset.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.wn-preset-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.wn-preset-name {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--ts-body);
+  font-weight: 550;
+  color: var(--text-primary);
+}
+
+.wn-preset-desc {
+  font-size: var(--ts-caption);
+  color: var(--text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wn-running {
+  border-left: 3px solid var(--danger);
+}
+
+.wn-running-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-4) var(--sp-5);
+  flex-wrap: wrap;
+}
+
+.wn-running-left {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+
+.wn-running-left strong {
+  font-size: var(--ts-body);
+  font-weight: 620;
+}
+
+.wn-running-left p {
+  margin-top: 2px;
+  font-size: var(--ts-footnote);
+}
+
+.wn-pulse {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--danger);
+  flex: none;
+  animation: pulseDot 1.2s ease-in-out infinite;
+}
+
+/* ---------------- 弱网：主操作区（启动入口） ---------------- */
+
+.wn-launch {
+  border-left: 3px solid var(--accent);
+}
+
+.wn-launch.running {
+  border-left-color: var(--accent);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--accent-soft) 65%, transparent),
+    transparent 55%
+  );
+}
+
+.wn-launch-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-5);
+  flex-wrap: wrap;
+}
+
+.wn-launch-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.wn-launch-title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.wn-launch-title strong {
+  font-size: var(--ts-headline);
+  font-weight: 650;
+  letter-spacing: 0.2px;
+}
+
+.wn-launch-desc {
+  margin-top: var(--sp-1);
+  font-size: var(--ts-callout);
+  line-height: 1.6;
+  max-width: 62ch;
+}
+
+.wn-launch-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.wn-launch-actions .btn-lg {
+  min-width: 168px;
+  justify-content: center;
+}
+
+.wn-engine-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--border);
+}
+
+.wn-engine-hint {
+  font-size: var(--ts-footnote);
+  flex: 1;
+  min-width: 180px;
+}
+
+/* ---------------- 弱网：VPN 配套 App 卡片（装机 / 授权） ---------------- */
+
+/*
+ * 这块界面承载的是本方案「唯一必须用户手动配合」的动作：系统 VPN 授权。
+ * 所以视觉上要明显区别于普通信息卡 —— 用 accent 侧边条把它标出来，
+ * 让用户一眼看到"这里有个动作等着我"。
+ */
+.wn-vpn-card {
+  margin-bottom: var(--gap, 14px);
+  border-left: 3px solid var(--accent);
+}
+
+.wn-vpn-inner {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+}
+
+.wn-vpn-info {
+  flex: 1;
+  min-width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.wn-vpn-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.wn-vpn-head strong {
+  font-size: var(--ts-headline);
+}
+
+.wn-vpn-desc {
+  font-size: var(--ts-callout);
+  line-height: 1.75;
+  margin: 0;
+}
+
+.wn-vpn-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-shrink: 0;
+}
+
+.wn-vpn-steps {
+  margin: var(--sp-3) 0 0;
+  padding-left: var(--sp-5);
+  font-size: var(--ts-callout);
+  line-height: 2;
+  color: var(--text-dim);
+}
+
+.wn-vpn-steps li {
+  list-style: decimal;
+}
+
+/* 运行中的说明条：强调「怎么恢复网络」，弱化其余信息 */
+.wn-vpn-live {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--border);
+  font-size: var(--ts-footnote);
+  line-height: 1.7;
+}
+
+/* ---------------- 弱网：手动代理向导（ROM 禁止 adb 写设置时） ---------------- */
+
+.wn-manual {
+  margin-top: var(--sp-4);
+  padding: var(--sp-4) var(--sp-4) var(--sp-4);
+  border: 1px solid var(--warn-border, var(--accent-border));
+  border-radius: var(--r-md);
+  background: var(--bg-inset);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.wn-manual-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.wn-manual-head strong {
+  font-size: var(--ts-body);
+  font-weight: 620;
+}
+
+.wn-manual-steps {
+  margin: 0;
+  padding-left: var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  font-size: var(--ts-callout);
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+
+.wn-manual-steps .mono {
+  padding: 1px var(--sp-1);
+  border-radius: var(--r-sm);
+  background: var(--bg-hover);
+}
+
+.wn-manual-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-5);
+  flex-wrap: wrap;
+  font-size: var(--ts-footnote);
+  padding-top: var(--sp-3);
+  border-top: 1px dashed var(--border);
+}
+
+.wn-manual-addr {
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  user-select: all;
+}
+
+/* ---------------- 弱网：代理实时统计 ---------------- */
+
+.wn-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--border);
+}
+
+.wn-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--bg-inset);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  min-width: 0;
+}
+
+.wn-stat-label {
+  font-size: var(--ts-caption);
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+
+.wn-stat-value {
+  font-size: var(--ts-body);
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

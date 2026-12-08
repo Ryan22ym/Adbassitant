@@ -170,7 +170,7 @@ export function Card({
         /*
          * card-slot：内容容器的**固定**类名（padding={false} 时原本没有类名，
          * 页面想对「卡片内容区」做 flex 布局就无从下手 —— Logcat 页要让它当
-         * 纵向弹性容器，见 pages.css 的 .logcat-card）。
+         * 纵向弹性容器，见 LogcatPage.css 的 .logcat-card）。
          */
         className={`card-slot ${padding ? 'card-body' : ''} ${expanded ? '' : 'card-body-collapsed'}`}
         aria-hidden={collapsible ? !expanded : undefined}

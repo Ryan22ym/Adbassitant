@@ -1312,13 +1312,13 @@ function UpdatePanel() {
         open={panelOpen}
         onToggle={setPanelOpen}
         /* 标题行右边的元素比较多（红点+New、版本徽标、检查更新、下载并更新、更新目录），
-           要能换行 —— 见 pages.css 的 .update-card 那组规则 */
+           要能换行 —— 见 SettingsPage.css 的 .update-card 那组规则 */
         className="update-card"
         extra={
           <div className="row row-wrap">
             {checkState === 'available' && check?.latest && (
               <>
-                {/* 只说「是版本更新」这一件事：一枚红字 New，前面不带红点、自身不带底，见 pages.css 的 .update-new */}
+                {/* 只说「是版本更新」这一件事：一枚红字 New，前面不带红点、自身不带底，见 SettingsPage.css 的 .update-new */}
                 <span className="update-new" data-update-new="1" title="有新版本可以更新">
                   New
                 </span>

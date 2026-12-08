@@ -529,7 +529,7 @@ export default function LogcatPage() {
       <Card
         collapsible
         /* logcat-card：让整张卡片吃满可视高度，日志区自己伸缩，底栏按钮永远贴在卡片底部。
-           见 pages.css 的「实时 Logcat —— 高度分配」一段。 */
+           见 LogcatPage.css 的「实时 Logcat —— 高度分配」一段。 */
         className="logcat-card"
         defaultOpen={streamOpen}
         padding={false}

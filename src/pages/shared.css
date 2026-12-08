@@ -1,0 +1,133 @@
+/* ==================================================================
+   shared.css —— 由 pages.css 拆分而来（UI 2.0 · Step 3.4）
+   ------------------------------------------------------------------
+   🔴 本文件由 scripts/split-pages-css.py 从 pages.css 机械搬运生成，
+      章节顺序与原文件完全一致，层叠结果不变。
+      手工改动请直接改这里；如需重新生成，先确认 pages.css 已不再被引用。
+   ================================================================== */
+
+/* ==================================================================
+   页面专属样式
+   ================================================================== */
+
+/* ---------------- 标签页 ---------------- */
+
+.tabs {
+  display: flex;
+  /* v1.1.29 加了两个标签（性能监控 / UI 检查器）后，960 最小窗口下 9 个标签
+     一行放不下。原来靠 overflow-x:auto 横滚，但滚动条不可见 —— 用户只会觉得
+     「最后两个标签不见了」。改成换行：多占一行，但入口都在。 */
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: var(--sp-2) var(--sp-3);
+}
+
+.tab {
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--r-md);
+  font-size: var(--ts-body);
+  font-weight: 500;
+  color: var(--text-secondary);
+  /* hover / .active 实际改：background / color */
+  transition:
+    background-color var(--t-fast),
+    color var(--t-fast);
+  white-space: nowrap;
+}
+
+.tab:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.tab.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* ---------------- 环境自检 ---------------- */
+
+.env-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.env-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  font-size: var(--ts-callout);
+}
+
+.env-row:hover {
+  background: var(--bg-hover);
+}
+
+.env-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.env-dot.ok {
+  background: var(--success);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--success) 16%, transparent);
+}
+
+.env-dot.bad {
+  background: var(--danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 16%, transparent);
+}
+
+.env-name {
+  font-weight: 550;
+  color: var(--text-primary);
+  min-width: 110px;
+}
+
+.env-ver {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--ts-caption);
+}
+
+/* ==================================================================
+   v1.0 新增页面样式：应用管理 / 实时 Logcat / 弱网模拟
+   ================================================================== */
+
+/* ---------------- 通用小标签（chip） ---------------- */
+
+.chip {
+  height: 26px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-full);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: var(--ts-footnote);
+  /* hover / .on 实际改：border-color / background / color */
+  transition:
+    background-color var(--t-fast),
+    border-color var(--t-fast),
+    color var(--t-fast);
+  white-space: nowrap;
+}
+
+.chip:hover {
+  border-color: var(--accent-border);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.chip.on {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}

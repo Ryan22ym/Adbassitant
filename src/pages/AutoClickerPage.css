@@ -1,0 +1,712 @@
+/* ==================================================================
+   AutoClickerPage.css —— 由 pages.css 拆分而来（UI 2.0 · Step 3.4）
+   ------------------------------------------------------------------
+   🔴 本文件由 scripts/split-pages-css.py 从 pages.css 机械搬运生成，
+      章节顺序与原文件完全一致，层叠结果不变。
+      手工改动请直接改这里；如需重新生成，先确认 pages.css 已不再被引用。
+   ================================================================== */
+
+/* ---------------- 回放控制条 ---------------- */
+
+.ck-run {
+  border-left: 3px solid var(--border-strong);
+}
+
+.ck-run.running {
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.ck-run-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+}
+
+.ck-run-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+  flex: 1;
+}
+
+.ck-run-title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  font-size: var(--ts-headline);
+}
+
+.ck-run-desc {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.ck-run-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.ck-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+}
+
+.ck-progress .progress {
+  flex: 1;
+}
+
+.ck-progress-text {
+  white-space: nowrap;
+}
+
+/* ---------------- 步骤列表 ---------------- */
+
+.ck-steps-col {
+  min-width: 0;
+}
+
+.ck-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  /* 取视口与固定值的较小者：窗口高时不过分长，窗口矮时留出下方预览图的位置 */
+  max-height: min(58vh, 560px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+}
+
+.ck-step {
+  /*
+   * 🔴 不许被压缩。
+   * .ck-steps 是 flex column 容器，flex 子项默认 flex-shrink: 1 —— 一旦列表
+   * 撞上 max-height 天花板，块会被压扁到比自身内容还矮，而块内的输入框仍然
+   * 撑着自己的高度，表现出来就是「步骤一多，块就互相叠在一起、点不动」。
+   * 固定 0 0 auto 之后，超出的部分交给 .ck-steps 的滚动条。
+   */
+  flex: 0 0 auto;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg-surface-2);
+  overflow: hidden;
+  transition: border-color var(--t-fast);
+}
+
+.ck-step:hover {
+  border-color: var(--border-strong);
+}
+
+/*
+ * note 步骤（录制时从系统事件转来的分节说明）用虚线边框 + 灰底，
+ * 一眼能看出「这行不执行任何操作」，不会跟真实动作混淆。
+ */
+.ck-step.is-note {
+  border-style: dashed;
+  background: var(--bg-inset);
+  opacity: 0.85;
+}
+
+.ck-step-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-2);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-surface);
+}
+
+.ck-step-idx {
+  flex: 0 0 22px;
+  text-align: center;
+  font-size: var(--ts-caption);
+  font-weight: 600;
+  font-family: var(--font-mono);
+  color: var(--text-tertiary);
+}
+
+.ck-step-icon {
+  flex: 0 0 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+}
+
+.ck-step-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.ck-step.is-note .ck-step-icon {
+  color: var(--text-tertiary);
+}
+
+.ck-step-kind {
+  flex: 0 0 96px;
+  height: 26px;
+  font-size: var(--ts-footnote);
+  padding: 0 var(--sp-2);
+}
+
+.ck-step-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--ts-caption);
+}
+
+.ck-step-tools {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  flex: 0 0 auto;
+}
+
+.ck-step-tools .icon-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-sm);
+}
+
+.ck-step-tools .icon-btn svg {
+  width: 13px;
+  height: 13px;
+}
+
+.ck-step-tools .icon-btn:disabled {
+  opacity: 0.28;
+  cursor: default;
+}
+
+.ck-step-tools .icon-btn.danger:hover:not(:disabled) {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.ck-step-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+}
+
+.ck-step-body .field {
+  gap: 3px;
+}
+
+.ck-step-body .field-label {
+  font-size: var(--ts-caption);
+}
+
+.ck-step-body .input,
+.ck-step-body .select {
+  height: 30px;
+  font-size: var(--ts-callout);
+}
+
+.ck-hint {
+  margin: 0;
+  line-height: 1.7;
+}
+
+.ck-hint-inline {
+  grid-column: 1 / -1;
+}
+
+.ck-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3) var(--sp-4);
+}
+
+/* ---------------- 脚本库 ---------------- */
+
+.ck-script-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.ck-script {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg-surface-2);
+  cursor: pointer;
+  /* hover / .active 实际改：border-color / background */
+  transition:
+    background-color var(--t-fast),
+    border-color var(--t-fast);
+}
+
+.ck-script:hover {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
+.ck-script.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.ck-script-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.ck-script-name {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--ts-body);
+  font-weight: 550;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ck-script-desc {
+  font-size: var(--ts-caption);
+  color: var(--text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ck-script-del {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  opacity: 0;
+  transition: opacity var(--t-fast);
+}
+
+.ck-script:hover .ck-script-del {
+  opacity: 1;
+}
+
+.ck-script-del:hover {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.ck-script-del svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* ---------------- 录制面板 ---------------- */
+
+.ck-rec.recording {
+  border-left: 3px solid var(--danger);
+}
+
+.ck-rec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+}
+
+.ck-rec-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  font-size: var(--ts-headline);
+}
+
+.ck-rec-ver {
+  font-size: var(--ts-caption);
+}
+
+.ck-rec-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+/* 录制中的红点：只靠颜色不够，配呼吸动画才在余光里也能注意到 */
+.ck-rec-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--danger);
+  animation: ck-blink 1.4s ease-in-out infinite;
+}
+
+@keyframes ck-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+.ck-rec-note {
+  margin: var(--sp-3) 0 0;
+  line-height: 1.7;
+}
+
+.ck-rec-steps {
+  margin: var(--sp-3) 0 0;
+  padding-left: var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  font-size: var(--ts-callout);
+  color: var(--text-secondary);
+  line-height: 1.7;
+}
+
+.ck-rec-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--border);
+}
+
+.ck-rec-pull {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+  margin-top: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  border-radius: var(--r-md);
+}
+
+/* ---------------- 关键帧预览 ---------------- */
+
+.ck-frame-row {
+  display: flex;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.ck-frame-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: var(--sp-1) var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg-surface-2);
+  color: var(--text-primary);
+  font-size: var(--ts-footnote);
+  font-family: var(--font-mono);
+  cursor: pointer;
+  /* hover / .active 实际改：border-color / background / color */
+  transition:
+    background-color var(--t-fast),
+    border-color var(--t-fast),
+    color var(--t-fast);
+}
+
+.ck-frame-chip:hover {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
+.ck-frame-chip.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.ck-frame-chip em {
+  font-style: normal;
+  font-size: var(--ts-micro);
+  color: var(--text-tertiary);
+}
+
+.ck-frame-view {
+  display: flex;
+  justify-content: center;
+  padding: var(--sp-3);
+  background: var(--bg-inset);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  min-height: 80px;
+  align-items: center;
+}
+
+.ck-frame-view img {
+  max-width: 100%;
+  max-height: 460px;
+  border-radius: var(--r-sm);
+  box-shadow: var(--shadow-md);
+}
+
+.ck-sys-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--sp-3) var(--sp-4);
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+/*
+ * 回放中的「最近一步」实时行。
+ *
+ * 与进度条配合：进度条回答「还有多少」，这一行回答「现在在干什么」。
+ * 步骤可能短到几十毫秒，仅靠轮询状态会整段跳过，所以这行内容来自
+ * 主进程逐步推送（push:clickerProgress）而不是轮询。
+ */
+.ck-live {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--bg-inset);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  min-width: 0;
+}
+
+.ck-live-dot {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: ck-blink 1.2s ease-in-out infinite;
+}
+
+.ck-live-dot.bad {
+  background: var(--danger);
+  animation: none;
+}
+
+.ck-live-text {
+  font-size: var(--ts-caption);
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------------- 屏幕预览图（v1.1.0） ---------------- */
+
+.ck-pv {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+/*
+ * 舞台宽度交给图片自己撑（居中对齐），高度上限留出来 —— 预览图是「对坐标」用的，
+ * 不该把下面的内容顶出屏幕。
+ */
+.ck-pv-stage {
+  position: relative;
+  align-self: center;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg-inset);
+  overflow: hidden;
+  cursor: crosshair;
+  line-height: 0;
+  transition: border-color var(--t-fast);
+}
+
+.ck-pv-stage:hover {
+  border-color: var(--accent-border);
+}
+
+.ck-pv-stage img {
+  display: block;
+  max-width: 100%;
+  max-height: 46vh;
+}
+
+.ck-pv-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 200px;
+  height: 280px;
+  line-height: normal;
+  padding: var(--sp-3);
+  text-align: center;
+  font-size: var(--ts-footnote);
+}
+
+/* 悬停位置指示：小圆点 + 白描边，浅色画面上也看得清 */
+.ck-pv-mark {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.75);
+  pointer-events: none;
+}
+
+.ck-pv-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  font-size: var(--ts-footnote);
+  min-height: 18px;
+}
+
+
+/* ==================================================================
+   设置页 · 主题色选择器
+   ------------------------------------------------------------------
+   色块只画**一个主色**（= 该主题的 --accent，取色表在 SettingsPage.tsx 的 ACCENTS）。
+   以前画的是「左窄条 + 右大块」两块底色（--bg-sidebar + --bg-app），
+   想顺带预览那对底色，结果看着是两个色拼在一起，反而认不出主题。
+   配色定义在 src/styles/global.css 的 [data-accent] 块里。
+   ================================================================== */
+
+/*
+ * 「主题色」那一行与上一行（主题模式）之间的间距。
+ * Field 组件本身不带外边距，相邻两行会紧贴 —— 这里补一个行间距。
+ */
+.accent-field {
+  margin-top: var(--sp-4);
+}
+
+.accent-picker {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+
+.accent-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--text-tertiary);
+  font-size: var(--ts-caption);
+  line-height: 1;
+  transition: color var(--t-fast);
+}
+
+.accent-chip:hover {
+  color: var(--text-primary);
+}
+
+.accent-chip.active {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.accent-swatch {
+  width: 42px;
+  height: 42px;
+  border-radius: var(--r-full);
+  background: var(--swatch);
+  display: block;
+  flex: none;
+  border: 1px solid var(--border-strong);
+  transition: border-color var(--t-fast), box-shadow var(--t-fast);
+}
+
+/*
+ * 选中态的外圈：用两层 box-shadow 画，不占布局。
+ * 内层取卡片底色当留白环，外层才是主题色 —— 直接描边框会贴着色块，看不出「选中」。
+ */
+.accent-chip.active .accent-swatch {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--bg-surface), 0 0 0 4px var(--accent);
+}
+
+.accent-name {
+  white-space: nowrap;
+}
+
+/* ---------------- 设置页 · 透明玻璃参数（v1.1.13） ----------------
+ * 两条滑杆 + 一句说明，只在 theme='glass' 时渲染。
+ * 与主题色那一行同属「外观」卡片，所以顶部留出同样的间距。
+ */
+.glass-tune {
+  margin-top: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.glass-tune-hint {
+  line-height: 1.55;
+}
+
+/* ---------------- 设置页 · 主题色一行里的辅助件（v1.1.14） ----------------
+ * 三样东西：色块底下的说明句、自定义色的色盘面板、互斥提示那句。
+ * 共同点是都属于 .accent-field 这一行，靠 .accent-note 统一行距与颜色。
+ */
+
+/* 色块下方的说明句（互斥提示 / 派生说明 / 使用说明都用它） */
+.accent-note {
+  margin-top: var(--sp-2);
+  line-height: 1.55;
+  max-width: 620px;
+}
+
+/*
+ * 未可用的色块（玻璃主题下「壁纸模式」时那几个色系）。
+ * 只降透明度、不改色 —— 色块本身是「这个色系长什么样」的预览，
+ * 把颜色也灰掉就看不出来了。
+ */
+.accent-chip:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.accent-chip:disabled:hover {
+  color: var(--text-tertiary);
+}
+
+/*
+ * 「自定义」那一枚色块：彩虹渐变底。
+ * 🔴 它必须和上面 7 枚单色块**长得明显不一样** —— 那 7 枚是「现成的一套配色」，
+ *    这一枚是「自己调」，混在一起同质化的话，用户根本不会注意到还能自定义。
+ * 用 conic-gradient 画色相环（Chromium 原生支持），比引一张图省事。
+ */
+.accent-swatch-custom {
+  background: conic-gradient(
+    from 210deg,
+    #e2637f,
+    #e0a13f,
+    #6fb45f,
+    #3fa5b8,
+    #5b7ae1,
+    #a25fd1,
+    #e2637f
+  );
+}

@@ -4,8 +4,8 @@
 
 /* ---------------- 键盘焦点环全局兜底（UI 2.0 · Step 1）----------------
    用 :where() 把特异度压到 0：只给「本来没有任何 focus 样式」的元素补焦点环，
-   绝不覆盖任何已有规则（下面 .card-head-toggle、pages.css 的 .device-row /
-   .app-row、mirror-bar.css 的 .mbar-btn 都自带各自的 focus-visible，仍由它们自己管）。
+   绝不覆盖任何已有规则（下面 .card-head-toggle、DevicePage.css 的 .device-row /
+   AppsPage.css 的 .app-row、mirror-bar.css 的 .mbar-btn 都自带各自的 focus-visible，仍由它们自己管）。
 
    🔴 计划书 §4.2.5 的示例里还有一行 `border-radius: inherit`，
       这里**故意删掉**：那行会把元素自身的圆角改成父级的（按钮本来是 9px，

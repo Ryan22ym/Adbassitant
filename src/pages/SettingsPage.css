@@ -1,0 +1,381 @@
+/* ==================================================================
+   SettingsPage.css —— 由 pages.css 拆分而来（UI 2.0 · Step 3.4）
+   ------------------------------------------------------------------
+   🔴 本文件由 scripts/split-pages-css.py 从 pages.css 机械搬运生成，
+      章节顺序与原文件完全一致，层叠结果不变。
+      手工改动请直接改这里；如需重新生成，先确认 pages.css 已不再被引用。
+   ================================================================== */
+
+/* ---- 关于页 · 软件更新（v1.0.7） ---- */
+
+/*
+ * 「软件更新」标题行右侧操作区的宽度分配（v1.1.12）。
+ *
+ * 这一行现在最多要塞五个元素（红点+New、版本徽标、检查更新、下载并更新、更新目录）。
+ * Card 的默认规则是 `.card-extra { flex: none }` —— 不参与收缩，内容一多就直接顶出
+ * 卡片右边被裁掉（实测就是这么被切的）。这里只对这张卡片放宽：
+ *   · 右侧操作区允许收缩 + 换行；
+ *   · 左侧「软件更新 / 当前版本」不参与压缩，宁可让按钮换行也别把标题挤没。
+ * 用 .update-card 限定作用域，别的卡片布局一个字不动。
+ */
+.update-card .card-extra {
+  flex: 0 1 auto;
+  min-width: 0;
+  justify-content: flex-end;
+}
+
+.update-card .card-extra > .row {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.update-card .card-head-text {
+  flex: 0 0 auto;
+}
+
+/*
+ * 信息行两列排（v1.1.31）。
+ *
+ * 去掉「更新源」「运行库指纹」之后只剩 4 条，默认的 repeat(auto-fill, minmax(230px,1fr))
+ * 在 1000px 宽的卡片里会排成「3 + 1」—— 第二行只有一条，右边一大片空白，
+ * 看着像漏了一格。固定两列后是规整的 2×2，窄窗口下也不会跳成别的形状。
+ */
+.update-kv {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/*
+ * 「软件更新」标题行上的红字 New（v1.1.12）。
+ *
+ * 挂在标题行（即卡片收起的**更新栏**）里：这一行本来就常驻可见，收起态下用户也扫得到。
+ * 以前只有一枚绿色徽标说明版本号，「有没有新版本」要靠读字，这里补一枚红字，跟侧栏「设置」同一套语言。
+ *
+ * 🔴 **纯红字：前面不带红点、自身不带底色/边框**（用户两次明确要求：
+ * 「new只有字就行了，不要有白底」→「那不要红点吧」）。
+ * 所以 `padding` / `border-radius` / `background` / `border` 一律不加，也别把 `.update-new-dot` 加回来。
+ * 这一行右侧已经挤着绿色「新版本 vX」徽标，再来色块或圆点就是两个标签打架；纯红字最轻。
+ *
+ * 颜色一律走语义色变量：三套主题（浅/深/原神）各自的深浅两档都调过，写死颜色必翻车。
+ * 没了自己的底色，红字直接压在**卡片底色**上 —— 对比度按卡片算（实测浅 4.83 / 深 4.65 / 原神 2.75）。
+ */
+.update-new {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  font-size: var(--ts-micro);
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  color: var(--danger);
+}
+
+.update-note {
+  font-size: var(--ts-footnote);
+  line-height: 1.7;
+}
+
+/*
+ * 「自动检查更新 + 间隔」（v1.1.15）。
+ * 一行排开：开关 / 文案 / 数字输入 / 补充说明，窄窗口自动折行（.row-wrap）。
+ */
+.update-auto {
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) 0 2px;
+  border-top: 1px dashed var(--border);
+}
+
+.update-auto-label {
+  font-size: var(--ts-callout);
+  color: var(--text-primary);
+}
+
+.update-ready {
+  border: 1px solid var(--border);
+  /*
+   * 原本引用了一个 global.css 里根本没定义的圆角变量（靠浏览器 fallback 生效，
+   * 实际渲染 10px）。Step 1 先落成裸值 10px 保证零视觉变化；
+   * Step 2 §5.2.4 统一圆角（允许视觉变化）→ 收进 --r-md(9px)。
+   */
+  border-radius: var(--r-md);
+  padding: var(--sp-3) var(--sp-3);
+  background: var(--surface-2, rgba(127, 127, 127, 0.06));
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.update-ready-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.update-ver {
+  font-weight: 600;
+}
+
+/*
+ * 在线更新的「更新说明」正文（v1.0.22）。
+ * 服务器 latest.json 里的 notes 可能带换行，pre-line 保留它；
+ * 左边一条细线让它跟周围的 kv / 按钮区分开。
+ */
+.update-notes {
+  font-size: var(--ts-body);
+  line-height: 1.7;
+  white-space: pre-line;
+  color: var(--text-secondary);
+  border-left: 2px solid var(--border-strong);
+  padding-left: var(--sp-3);
+}
+
+/* ================================================================== */
+/* 自动连点器（v1.0.32）                                               */
+/* ================================================================== */
+
+.ck-layout {
+  display: grid;
+  grid-template-columns: minmax(420px, 1.5fr) minmax(280px, 1fr);
+  gap: var(--sp-4);
+  align-items: start;
+}
+
+@media (max-width: 1080px) {
+  .ck-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ck-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+.ck-col-side {
+  min-width: 0;
+}
+
+/* ---------------- 设置页 · 自定义主题色面板 ---------------- */
+
+.custom-accent {
+  margin-top: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg-surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.custom-accent-line {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+/*
+ * 原生 <input type="color">。
+ * 各浏览器默认样式差异极大（有的带内边框、有的自带 padding），
+ * 所以这里把边框/圆角/内边距全部重置成自己的，只保留「点它弹色盘」的行为。
+ * --r-md 的圆角 + 一圈描边，观感和旁边的圆点色块是一套。
+ */
+.custom-accent-input {
+  width: 44px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  background: none;
+  cursor: pointer;
+  flex: none;
+}
+
+.custom-accent-input::-webkit-color-swatch-wrapper {
+  padding: 3px;
+}
+
+.custom-accent-input::-webkit-color-swatch {
+  border: none;
+  border-radius: var(--r-sm);
+}
+
+.custom-accent-hex {
+  font-size: var(--ts-callout);
+  color: var(--text-secondary);
+  min-width: 68px;
+}
+
+.custom-accent-tip {
+  font-size: var(--ts-footnote);
+}
+
+/* 常用色快选：一排小圆点，选中的那枚描一圈主色 */
+.custom-accent-presets {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.custom-accent-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--r-full);
+  background: var(--swatch);
+  border: 1px solid var(--border-strong);
+  padding: 0;
+  flex: none;
+  transition: box-shadow var(--t-fast);
+}
+
+.custom-accent-dot.active {
+  box-shadow: 0 0 0 2px var(--bg-surface-2), 0 0 0 4px var(--accent);
+}
+
+/* ---------------- 设置页 · 单行设置项（开机自启动） ----------------
+ * 其它设置项走 <Field>：label 一行、控件一行。
+ * 开关这类「二元、一眼就能看懂」的项没必要占两行 —— 名称靠左、开关靠右，
+ * 中间用 .spacer 顶开，整项就是一行。
+ */
+.setting-line {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 24px;
+}
+
+.setting-line-label {
+  font-size: var(--ts-body);
+  color: var(--text-primary);
+}
+
+/* 充当卡片标题的单行标签（目前只有「开机自启动」这一张无 title 的卡片）。
+ * 值必须跟 ui.css 的 .card-title 保持一致，否则和上面几张卡片的标题对不齐。
+ * 只放在需要的标签上 —— .setting-line-label 本身不动。 */
+.setting-line-title {
+  font-size: var(--ts-headline);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* 单行设置项下面的一句解释（v1.1.9，插入自动投屏）。
+ * 规则有三重门槛，光靠一个开关名字说不清，必须补一行说明。 */
+.setting-note {
+  margin: var(--sp-3) 0 0;
+  font-size: var(--ts-footnote);
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+/* 说明行里的次要操作（如「清除记录」）。刻意做成无边框文字按钮 ——
+ * 它不该和页面主操作抢注意力。 */
+.setting-link {
+  border: 0;
+  background: none;
+  padding: 3px var(--sp-2);
+  border-radius: var(--r-sm);
+  font-size: var(--ts-footnote);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.setting-link:hover {
+  color: var(--text-primary);
+}
+
+
+/* ================================================================== */
+/* AI 助手（v1.1.14）                                                  */
+/* ================================================================== */
+
+.ai-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+/* 页内标签栏：「对话 / 崩溃报告」+ 右侧当前模型 */
+.ai-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.ai-head-side {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+/* ---------------- 模型接入 ---------------- */
+
+.ai-cfg {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.ai-cfg-row {
+  display: flex;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.ai-cfg-row > .field {
+  flex: 1 1 240px;
+  min-width: 200px;
+}
+
+.ai-cfg-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding-top: var(--sp-3);
+}
+
+.ai-cfg-actions {
+  display: flex;
+  align-items: center;
+  padding-bottom: 2px;
+}
+
+/* API Key 的「显示 / 隐藏」和目录的「选择」：塞在 input 右侧的小文字按钮 */
+.ai-key-toggle {
+  border: 0;
+  background: none;
+  padding: 0 2px;
+  font-size: var(--ts-footnote);
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.ai-key-toggle:hover {
+  text-decoration: underline;
+}
+
+/* 「提示词与崩溃分析设置」默认收起：它们是配置一次就不动的项，
+ * 天天改的只有 Key 与模型，展开着会把上面三行挤下去。 */
+.ai-cfg-more {
+  border-top: 1px dashed var(--border);
+  padding-top: var(--sp-1);
+}
+
+.ai-cfg-more > summary {
+  cursor: pointer;
+  padding: var(--sp-2) 0;
+  font-size: var(--ts-body);
+  color: var(--text-secondary);
+  user-select: none;
+}
+
+.ai-cfg-more > summary:hover {
+  color: var(--text-primary);
+}

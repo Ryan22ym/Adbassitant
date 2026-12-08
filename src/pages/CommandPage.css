@@ -1,0 +1,85 @@
+/* ==================================================================
+   CommandPage.css —— 由 pages.css 拆分而来（UI 2.0 · Step 3.4）
+   ------------------------------------------------------------------
+   🔴 本文件由 scripts/split-pages-css.py 从 pages.css 机械搬运生成，
+      章节顺序与原文件完全一致，层叠结果不变。
+      手工改动请直接改这里；如需重新生成，先确认 pages.css 已不再被引用。
+   ================================================================== */
+
+/* ---------------- 命令终端 ---------------- */
+
+.prompt-prefix {
+  font-family: var(--font-mono);
+  font-size: var(--ts-footnote);
+  color: var(--text-tertiary);
+  flex: none;
+  user-select: none;
+}
+
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: var(--sp-2);
+}
+
+.quick-item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg-surface-2);
+  text-align: left;
+  /* hover 实际改：border-color / background */
+  transition:
+    background-color var(--t-fast),
+    border-color var(--t-fast);
+}
+
+.quick-item:hover:not(:disabled) {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
+.quick-label {
+  font-size: var(--ts-callout);
+  font-weight: 550;
+  color: var(--text-primary);
+}
+
+.quick-desc {
+  font-size: var(--ts-caption);
+  color: var(--text-tertiary);
+}
+
+.result-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.result-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.result-cmd {
+  font-family: var(--font-mono);
+  font-size: var(--ts-footnote);
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: text;
+}
+
+.stderr-text {
+  /*
+   * stderr 日志文字：语义上是「警告」，走 --warn（各主题自带深浅两档）。
+   * 原值 #f0a05a 是明日方舟深色主题的 --warn，苍穹下会偏亮，改用变量后 10 套主题各自协调。
+   */
+  color: var(--warn);
+}

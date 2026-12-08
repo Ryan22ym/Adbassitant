@@ -1,0 +1,366 @@
+/* ==================================================================
+   AppsPage.css —— 由 pages.css 拆分而来（UI 2.0 · Step 3.4）
+   ------------------------------------------------------------------
+   🔴 本文件由 scripts/split-pages-css.py 从 pages.css 机械搬运生成，
+      章节顺序与原文件完全一致，层叠结果不变。
+      手工改动请直接改这里；如需重新生成，先确认 pages.css 已不再被引用。
+   ================================================================== */
+
+/* ---------------- 应用管理 ---------------- */
+
+.apps-layout {
+  display: grid;
+  grid-template-columns: minmax(300px, 1fr) minmax(360px, 1.2fr);
+  gap: var(--sp-4);
+  align-items: start;
+}
+
+@media (max-width: 1000px) {
+  .apps-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.apps-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+/* 应用管理页的页内标签栏（已装应用 / 安装包管理，v1.1.6） */
+.apps-tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.apps-tabs .text-dim {
+  font-size: var(--ts-callout);
+}
+
+/* 页内标签栏右侧的动作区（安装包管理的「刷新 / 立即整理」由 portal 挂进来） */
+.apps-tabs-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-left: auto;
+}
+
+.apps-tabs-actions:empty {
+  display: none;
+}
+
+.apps-toolbar .input {
+  flex: 1;
+  min-width: 130px;
+}
+
+.apps-list {
+  max-height: calc(100vh - 300px);
+  min-height: 300px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.apps-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  padding: var(--sp-8) var(--sp-4);
+  color: var(--text-tertiary);
+  font-size: var(--ts-callout);
+}
+
+.app-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-4);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  text-align: left;
+  width: 100%;
+  transition: background var(--t-fast);
+}
+
+.app-row:hover {
+  background: var(--bg-hover);
+}
+
+.app-row.selected {
+  background: var(--accent-soft);
+}
+
+.app-row.selected .app-name {
+  color: var(--accent);
+}
+
+.app-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-md);
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 650;
+  font-size: var(--ts-headline);
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--accent-border);
+}
+
+.app-avatar.sys {
+  background: var(--bg-inset);
+  color: var(--text-tertiary);
+  border-color: var(--border);
+}
+
+.app-avatar.lg {
+  width: 46px;
+  height: 46px;
+  font-size: var(--ts-title);
+  border-radius: var(--r-lg);
+}
+
+.app-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.app-name {
+  font-size: var(--ts-body);
+  font-weight: 550;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-pkg {
+  font-size: var(--ts-caption);
+  color: var(--text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-tags {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.app-detail {
+  padding: var(--sp-4) var(--sp-5) var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.app-detail-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.app-detail-title {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.app-detail-title h4 {
+  font-size: var(--ts-headline);
+  font-weight: 620;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: var(--sp-3) var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--bg-inset);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+.app-info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.app-info-value {
+  font-size: var(--ts-body);
+  font-weight: 550;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.app-perms {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.perm-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  max-height: 130px;
+  overflow-y: auto;
+  padding: var(--sp-2);
+  background: var(--bg-inset);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+.perm-chip {
+  font-size: var(--ts-micro);
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------------- 应用管理：常用固定 ---------------- */
+
+.app-row {
+  cursor: pointer;
+  user-select: none;
+}
+
+.app-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.app-row.is-fav {
+  background: color-mix(in srgb, var(--accent-soft) 42%, transparent);
+}
+
+.app-row.is-fav:hover {
+  background: color-mix(in srgb, var(--accent-soft) 68%, transparent);
+}
+
+.app-row.not-installed {
+  opacity: 0.62;
+}
+
+.app-star {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-sm);
+  font-size: var(--ts-headline);
+  line-height: 1;
+  color: var(--text-tertiary);
+  background: transparent;
+  border: 1px solid transparent;
+  transition: color var(--t-fast), background var(--t-fast), border-color var(--t-fast);
+}
+
+.app-star:hover {
+  color: var(--accent);
+  background: var(--bg-hover);
+  border-color: var(--accent-border);
+}
+
+.app-star.on {
+  color: var(--accent);
+}
+
+.app-star.lg {
+  width: auto;
+  height: 28px;
+  padding: 0 var(--sp-3);
+  font-size: var(--ts-footnote);
+  gap: var(--sp-1);
+  border-color: var(--border);
+  background: var(--bg-inset);
+}
+
+.app-star.lg:hover {
+  border-color: var(--accent-border);
+}
+
+/* 未选中应用时的常用应用快捷启动 */
+
+.fav-quick {
+  padding: var(--sp-4) var(--sp-5) var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.fav-quick-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.fav-quick-head strong {
+  font-size: var(--ts-headline);
+  font-weight: 620;
+}
+
+.fav-quick-head .text-dim {
+  font-size: var(--ts-footnote);
+}
+
+.fav-quick-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.fav-quick-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg-inset);
+}
+
+.fav-quick-item .app-main {
+  cursor: pointer;
+}
+
+.fav-quick-item .app-main:hover .app-name {
+  color: var(--accent);
+}
