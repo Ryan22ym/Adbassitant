@@ -1697,12 +1697,10 @@
   border: 1px solid var(--border);
   /*
    * 原本引用了一个 global.css 里根本没定义的圆角变量（靠浏览器 fallback 生效，
-   * 一直靠浏览器 fallback 生效（**实际渲染 10px**）。
-   * 🔴 Step 1 只清悬空引用、要求视觉零变化，所以这里先落成裸值 10px —— 像素不变。
-   *    不能直接换 --r-md(9px) 或 --r-lg(13px)，那都会改圆角。
-   *    Step 2 §5.2.4 统一圆角时（允许视觉变化）再收进 token。
+   * 实际渲染 10px）。Step 1 先落成裸值 10px 保证零视觉变化；
+   * Step 2 §5.2.4 统一圆角（允许视觉变化）→ 收进 --r-md(9px)。
    */
-  border-radius: 10px;
+  border-radius: var(--r-md);
   padding: var(--sp-3) var(--sp-3);
   background: var(--surface-2, rgba(127, 127, 127, 0.06));
   display: flex;
@@ -2510,7 +2508,7 @@
 
 .custom-accent-input::-webkit-color-swatch {
   border: none;
-  border-radius: 6px;
+  border-radius: var(--r-sm);
 }
 
 .custom-accent-hex {
@@ -2587,7 +2585,7 @@
   border: 0;
   background: none;
   padding: 3px var(--sp-2);
-  border-radius: 6px;
+  border-radius: var(--r-sm);
   font-size: var(--ts-footnote);
   color: var(--text-secondary);
   cursor: pointer;
@@ -3968,7 +3966,8 @@
 .log-hl {
   background: var(--accent-soft);
   color: var(--accent);
-  border-radius: 2px;
+  /* 2px → --r-xs(4px)：<mark> 高亮底，圆角会变圆一点 */
+  border-radius: var(--r-xs);
   padding: 0 1px;
   font-weight: 600;
 }
@@ -3979,7 +3978,7 @@
   max-height: 360px;
   overflow: auto;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   background: var(--bg-surface);
 }
 
@@ -4030,7 +4029,8 @@
   line-height: 15px;
   padding: 0 3px;
   border: 1px solid var(--border);
-  border-radius: 3px;
+  /* 3px → --r-xs(4px) */
+  border-radius: var(--r-xs);
   color: var(--text-tertiary);
 }
 
@@ -4087,7 +4087,7 @@
 
 .perf-card {
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--r-md);
   padding: var(--sp-3) var(--sp-3) var(--sp-2);
   background: var(--bg-surface);
   min-width: 0;
@@ -4192,7 +4192,7 @@
   position: relative;
   display: inline-block;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   overflow: hidden;
   /*
    * UI 检查器截图的衬底：故意固定近黑，不跟主题走。
@@ -4222,7 +4222,7 @@
   max-height: 380px;
   overflow: auto;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   background: var(--bg-surface);
 }
 

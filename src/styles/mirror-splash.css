@@ -43,7 +43,8 @@
   align-items: center;
   gap: var(--sp-3);
   padding: var(--sp-3) var(--sp-5);
-  border-radius: 14px;
+  /* 14px → --r-lg(13px)（文档 §5.2.4 映射） */
+  border-radius: var(--r-lg);
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: rgba(18, 20, 26, 0.88);
   box-shadow:

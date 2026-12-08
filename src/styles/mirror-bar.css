@@ -57,7 +57,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 14px;
+  /* 14px → --r-lg(13px)（文档 §5.2.4 映射）；圆角档位与主界面统一 */
+  border-radius: var(--r-lg);
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: rgba(18, 20, 26, 0.74);
   color: rgba(244, 246, 251, 0.92);
