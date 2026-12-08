@@ -19,6 +19,48 @@
   outline-offset: 2px;
 }
 
+/* ---------------- 图标线宽光学分级（UI 2.0 · Step 3.3）----------------
+   icons.tsx 里每个 svg 都写 `style={{ strokeWidth: 'var(--icon-stroke, 1.8)' }}`，
+   这里按**容器实际显示尺寸**给三档线宽：容器越大，线相对越细，视觉重量才一致。
+
+     --icon-stroke-lg 1.6  → ≥17px 容器（侧栏导航图标）
+     --icon-stroke-md 1.75 → 14–16px 容器（图标按钮 / 弹层关闭 / 小窗标题栏）
+     --icon-stroke-sm 1.9  → ≤13px 容器（连点器步骤 / 包操作 / 脚本删除）
+
+   🔴 没列进来的容器一律吃 svg 上的兜底值 1.8（= 改造前的全局值），
+      所以这是一份**增量**规则，不会让任何未覆盖的图标变样。
+   ------------------------------------------------------------------ */
+
+/* ≥17px：侧栏导航图标 */
+.nav-icon svg,
+.icon-btn svg {
+  --icon-stroke: var(--icon-stroke-lg);
+}
+
+/* 14–16px */
+.sidebar-toggle svg,
+.icon-btn.sm svg,
+.nav-menu-item svg,
+.miniwin-icon svg,
+.miniwin-btn svg,
+.mini-head-icon svg,
+.qa-more svg,
+.qa-dialog-close svg,
+.card-toggle-icon svg,
+.ck-step-icon svg,
+.ai-session-del svg {
+  --icon-stroke: var(--icon-stroke-md);
+}
+
+/* ≤13px */
+.mini-head-btn svg,
+.qa-cfg-ops .btn svg,
+.pkg-op-icon svg,
+.ck-step-tools .icon-btn svg,
+.ck-script-del svg {
+  --icon-stroke: var(--icon-stroke-sm);
+}
+
 /* ---------------- Button ---------------- */
 
 .btn {
