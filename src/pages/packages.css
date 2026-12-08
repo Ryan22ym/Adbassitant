@@ -4,14 +4,14 @@
    ================================================================== */
 
 .pkg-notice-actions {
-  margin-top: 8px;
+  margin-top: var(--sp-2);
 }
 
 /* 页内标签栏右侧的「刷新 / 立即整理」（portal 挂进 AppsPage 的挂载点） */
 .pkg-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 
 /* ---------------- 工作目录 ---------------- */
@@ -19,7 +19,7 @@
 .pkg-root {
   display: flex;
   align-items: flex-end;
-  gap: 10px;
+  gap: var(--sp-3);
 }
 
 .pkg-root .field {
@@ -34,7 +34,7 @@
 
 .pkg-root-ops {
   display: flex;
-  gap: 6px;
+  gap: var(--sp-2);
   flex: none;
 }
 
@@ -43,8 +43,8 @@
 .pkg-filters {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-3);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   background: var(--bg-surface-2);
@@ -54,7 +54,7 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 
 .pkg-filter-label {
@@ -71,9 +71,9 @@
 .pkg-chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--sp-1);
   height: 24px;
-  padding: 0 9px;
+  padding: 0 var(--sp-2);
   border: 1px solid var(--border);
   border-radius: var(--r-full);
   background: var(--bg-surface);
@@ -134,8 +134,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 28px;
+  gap: var(--sp-2);
+  padding: var(--sp-7);
   color: var(--text-secondary);
   font-size: var(--ts-body);
 }
@@ -152,8 +152,8 @@
 .pkg-group-head {
   display: flex;
   align-items: baseline;
-  gap: 10px;
-  padding: 8px 14px;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-4);
   background: var(--bg-surface-2);
   font-size: var(--ts-callout);
   position: sticky;
@@ -168,8 +168,8 @@
 .pkg-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 14px;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-4);
   border-top: 1px solid var(--border);
 }
 
@@ -210,7 +210,7 @@
   align-items: center;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 6px;
+  gap: var(--sp-2);
   flex: 0 1 auto;
   font-size: var(--ts-caption);
 }
@@ -219,16 +219,16 @@
 .pkg-row-ops {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-2);
   flex: none;
 }
 
 .pkg-op {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--sp-1);
   height: 22px;
-  padding: 0 8px;
+  padding: 0 var(--sp-2);
   border-radius: var(--r-sm);
   font-size: var(--ts-caption);
   color: var(--text-secondary);
@@ -264,8 +264,8 @@
 .pkg-row-edit {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px 14px 12px;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4) var(--sp-3);
   border-top: 1px dashed var(--border);
   background: var(--bg-surface-2);
 }
@@ -274,7 +274,7 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--sp-2);
   font-size: var(--ts-footnote);
 }
 
@@ -294,7 +294,7 @@
 .pkg-dir-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: var(--sp-3);
 }
 
 @media (max-width: 1080px) {
@@ -306,7 +306,7 @@
 .pkg-rule-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--sp-3);
   flex-wrap: wrap;
   font-size: var(--ts-callout);
 }

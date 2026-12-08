@@ -8,7 +8,7 @@
 .toolbox {
   display: flex;
   align-items: flex-start;
-  gap: 16px;
+  gap: var(--sp-4);
 }
 
 /* ---------------- 左侧工具清单 ---------------- */
@@ -22,15 +22,15 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 8px;
+  padding: var(--sp-2);
 }
 
 .toolbox-nav-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--sp-3);
   width: 100%;
-  padding: 9px 10px;
+  padding: var(--sp-2) var(--sp-3);
   border-radius: var(--r-md);
   text-align: left;
   color: var(--text-secondary);
@@ -98,12 +98,12 @@
 .tb-block {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 
 .tb-block + .tb-block {
-  margin-top: 18px;
-  padding-top: 16px;
+  margin-top: var(--sp-5);
+  padding-top: var(--sp-4);
   border-top: 1px solid var(--border);
 }
 
@@ -123,7 +123,7 @@
 .tb-input-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 
 .tb-input-row .input {
@@ -145,8 +145,8 @@
 .rank-result {
   display: flex;
   align-items: baseline;
-  gap: 8px;
-  padding: 14px 16px;
+  gap: var(--sp-2);
+  padding: var(--sp-4) var(--sp-4);
   background: var(--bg-inset);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
@@ -192,9 +192,9 @@
 .tb-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
   min-height: 34px;
-  padding: 4px 6px 4px 10px;
+  padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-3);
   background: var(--bg-inset);
   border: 1px solid var(--border);
   border-radius: var(--r-sm);
@@ -246,8 +246,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-top: 8px;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
   min-height: 28px;
 }
 

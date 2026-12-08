@@ -16,7 +16,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: var(--sp-6);
   background: rgba(16, 20, 28, 0.45);
   animation: fadeIn 0.14s ease both;
 }
@@ -24,7 +24,7 @@
 .upd-card {
   width: 420px;
   max-width: calc(100vw - 48px);
-  padding: 20px 20px 16px;
+  padding: var(--sp-5) var(--sp-5) var(--sp-4);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
   background: var(--bg-surface);
@@ -46,7 +46,7 @@
 .upd-head {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--sp-1);
 }
 
 .upd-title {
@@ -66,9 +66,9 @@
 .upd-ver {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 14px 0 0;
-  padding: 10px 12px;
+  gap: var(--sp-3);
+  margin: var(--sp-4) 0 0;
+  padding: var(--sp-3) var(--sp-3);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   background: var(--bg-inset);
@@ -93,7 +93,7 @@
 
 .upd-ver-tag {
   margin-left: auto;
-  padding: 1px 7px;
+  padding: 1px var(--sp-2);
   border-radius: var(--r-full);
   background: var(--warn-soft);
   border: 1px solid color-mix(in srgb, var(--warn) 32%, transparent);
@@ -106,10 +106,10 @@
 /* ---------------- 更新说明 ---------------- */
 
 .upd-notes {
-  margin-top: 12px;
+  margin-top: var(--sp-3);
   max-height: 108px;
   overflow-y: auto;
-  padding-right: 4px;
+  padding-right: var(--sp-1);
   font-size: var(--ts-footnote);
   line-height: 1.65;
   color: var(--text-secondary);
@@ -121,15 +121,15 @@
 .upd-block {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 16px;
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
 }
 
 .upd-progress-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--sp-3);
 }
 
 .upd-dim {
@@ -138,8 +138,8 @@
 }
 
 .upd-error {
-  margin-top: 14px;
-  padding: 9px 11px;
+  margin-top: var(--sp-4);
+  padding: var(--sp-2) var(--sp-3);
   border: 1px solid color-mix(in srgb, var(--danger) 28%, transparent);
   border-radius: var(--r-md);
   background: var(--danger-soft);
@@ -155,8 +155,8 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
-  margin-top: 18px;
+  gap: var(--sp-2);
+  margin-top: var(--sp-5);
 }
 
 .upd-actions:empty {

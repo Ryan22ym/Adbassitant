@@ -284,7 +284,7 @@
 /* 卡片标题：左侧一枚金色菱形 —— 比色块克制，又有装饰性 */
 :root[data-theme='genshin'] .card-title {
   position: relative;
-  padding-left: 13px;
+  padding-left: var(--sp-3);
   letter-spacing: 0.02em;
 }
 

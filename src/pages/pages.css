@@ -11,11 +11,11 @@
      「最后两个标签不见了」。改成换行：多占一行，但入口都在。 */
   flex-wrap: wrap;
   gap: 2px;
-  padding: 6px 10px;
+  padding: var(--sp-2) var(--sp-3);
 }
 
 .tab {
-  padding: 7px 14px;
+  padding: var(--sp-2) var(--sp-4);
   border-radius: var(--r-md);
   font-size: var(--ts-body);
   font-weight: 500;
@@ -47,8 +47,8 @@
 .device-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 18px;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-5);
   border-top: 1px solid var(--border);
   text-align: left;
   transition: background var(--t-fast);
@@ -82,7 +82,7 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 
 .device-avatar {
@@ -134,7 +134,7 @@
 .device-tags {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-2);
   flex: none;
 }
 
@@ -143,14 +143,14 @@
 .shortcut-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 10px;
+  gap: var(--sp-3);
 }
 
 .shortcut {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 11px;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
   background: var(--bg-inset);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
@@ -159,7 +159,7 @@
 .shortcut kbd {
   font-family: var(--font-mono);
   font-size: var(--ts-caption);
-  padding: 2px 7px;
+  padding: 2px var(--sp-2);
   border-radius: var(--r-sm);
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
@@ -179,7 +179,7 @@
 .shot-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: 14px;
+  gap: var(--sp-4);
 }
 
 .shot-card {
@@ -212,7 +212,7 @@
 }
 
 .shot-meta {
-  padding: 8px 10px 4px;
+  padding: var(--sp-2) var(--sp-3) var(--sp-1);
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -228,7 +228,7 @@
 }
 
 .shot-actions {
-  padding: 0 6px 6px;
+  padding: 0 var(--sp-2) var(--sp-2);
 }
 
 /* ---------------- 录屏 ---------------- */
@@ -236,8 +236,8 @@
 .record-out {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
   background: var(--bg-inset);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
@@ -258,14 +258,14 @@
 .res-current {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 14px;
+  gap: var(--sp-4);
 }
 
 .res-item {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  padding: 11px 13px;
+  padding: var(--sp-3) var(--sp-3);
   background: var(--bg-inset);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
@@ -282,7 +282,7 @@
   font-family: var(--font-mono);
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--sp-2);
   letter-spacing: -0.01em;
 }
 
@@ -295,10 +295,10 @@
 .file-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--sp-1);
   max-height: 190px;
   overflow-y: auto;
-  padding: 8px;
+  padding: var(--sp-2);
   background: var(--bg-inset);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
@@ -307,8 +307,8 @@
 .file-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 8px;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-2);
   border-radius: var(--r-sm);
   font-size: var(--ts-callout);
 }
@@ -359,14 +359,14 @@
 .quick-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 8px;
+  gap: var(--sp-2);
 }
 
 .quick-item {
   display: flex;
   flex-direction: column;
   gap: 1px;
-  padding: 9px 12px;
+  padding: var(--sp-2) var(--sp-3);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   background: var(--bg-surface-2);
@@ -396,14 +396,14 @@
 .result-item {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 
 .result-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--sp-3);
 }
 
 .result-cmd {
@@ -429,8 +429,8 @@
 .log-toolbar {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 18px;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-5);
   border-bottom: 1px solid var(--border);
   flex-wrap: wrap;
 }
@@ -438,7 +438,7 @@
 .auto-scroll {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-2);
   font-size: var(--ts-callout);
   color: var(--text-secondary);
   cursor: pointer;
@@ -513,8 +513,8 @@
 .env-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
   border-radius: var(--r-md);
   font-size: var(--ts-callout);
 }
@@ -563,7 +563,7 @@
 
 .chip {
   height: 26px;
-  padding: 0 11px;
+  padding: 0 var(--sp-3);
   border-radius: var(--r-full);
   border: 1px solid var(--border-strong);
   background: var(--bg-surface);
@@ -594,7 +594,7 @@
 .apps-layout {
   display: grid;
   grid-template-columns: minmax(300px, 1fr) minmax(360px, 1.2fr);
-  gap: 16px;
+  gap: var(--sp-4);
   align-items: start;
 }
 
@@ -607,8 +607,8 @@
 .apps-toolbar {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 14px;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
   border-bottom: 1px solid var(--border);
   flex-wrap: wrap;
 }
@@ -617,7 +617,7 @@
 .apps-tabs {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--sp-3);
   flex-wrap: wrap;
 }
 
@@ -629,7 +629,7 @@
 .apps-tabs-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-2);
   margin-left: auto;
 }
 
@@ -654,8 +654,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  padding: 34px 16px;
+  gap: var(--sp-2);
+  padding: var(--sp-8) var(--sp-4);
   color: var(--text-tertiary);
   font-size: var(--ts-callout);
 }
@@ -663,8 +663,8 @@
 .app-row {
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 9px 14px;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-4);
   border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
   text-align: left;
   width: 100%;
@@ -740,20 +740,20 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 
 .app-detail {
-  padding: 16px 18px 18px;
+  padding: var(--sp-4) var(--sp-5) var(--sp-5);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--sp-4);
 }
 
 .app-detail-head {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--sp-3);
 }
 
 .app-detail-title {
@@ -774,8 +774,8 @@
 .app-info-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 10px 14px;
-  padding: 12px 14px;
+  gap: var(--sp-3) var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
   background: var(--bg-inset);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
@@ -801,22 +801,22 @@
 .app-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 
 .app-perms {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: var(--sp-2);
 }
 
 .perm-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: var(--sp-1);
   max-height: 130px;
   overflow-y: auto;
-  padding: 9px;
+  padding: var(--sp-2);
   background: var(--bg-inset);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
@@ -824,7 +824,7 @@
 
 .perm-chip {
   font-size: var(--ts-micro);
-  padding: 2px 7px;
+  padding: 2px var(--sp-2);
   border-radius: var(--r-sm);
   background: var(--bg-surface);
   border: 1px solid var(--border);
@@ -900,12 +900,12 @@
 }
 
 .logcat-filter {
-  padding: 14px 18px;
+  padding: var(--sp-4) var(--sp-5);
   border-bottom: 1px solid var(--border);
   background: var(--bg-surface-2);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--sp-3);
   /*
    * 空间不够时**先压过滤面板**（它内部出现自己的滚动条），日志区尽量保住。
    * 之所以压得动它：flex-basis 0 的日志区没有可压缩量，收缩量只能落到它身上。
@@ -974,7 +974,7 @@
  */
 .logcat-line {
   height: 22px;
-  padding: 0 12px;
+  padding: 0 var(--sp-3);
   line-height: 21px;
   align-items: center;
   overflow: hidden;
@@ -992,7 +992,7 @@
 .log-toolbar-toggles {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--sp-4);
   margin-left: auto;
   /* 不许被压缩：挤的时候宁可让输入框变窄，也别把勾选项挤变形 */
   flex: none;
@@ -1016,7 +1016,7 @@
  * 内容最多的 1080 宽窗口也能稳住一行。
  */
 .log-toolbar .segmented-item {
-  padding: 0 7px;
+  padding: 0 var(--sp-2);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1085,8 +1085,8 @@
 .logcat-foot {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 12px 18px;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-5);
   border-top: 1px solid var(--border);
   background: var(--bg-surface);
   flex-wrap: wrap;
@@ -1097,7 +1097,7 @@
 .wn-layout {
   display: grid;
   grid-template-columns: minmax(340px, 1.35fr) minmax(280px, 1fr);
-  gap: 16px;
+  gap: var(--sp-4);
   align-items: start;
 }
 
@@ -1110,21 +1110,21 @@
 .wn-col {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--sp-4);
   min-width: 0;
 }
 
 .wn-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
-  gap: 12px;
+  gap: var(--sp-3);
 }
 
 .wn-save-bar {
   display: flex;
-  gap: 8px;
+  gap: var(--sp-2);
   align-items: center;
-  padding: 10px 12px;
+  padding: var(--sp-3) var(--sp-3);
   background: var(--accent-soft);
   border: 1px solid var(--accent-border);
   border-radius: var(--r-md);
@@ -1137,9 +1137,9 @@
 .dir-summary {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--sp-2);
   flex-wrap: wrap;
-  padding: 10px 12px;
+  padding: var(--sp-3) var(--sp-3);
   background: var(--bg-inset);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
@@ -1154,13 +1154,13 @@
 .wn-preset-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--sp-2);
   max-height: 320px;
   overflow-y: auto;
 }
 
 .wn-preset {
-  padding: 9px 12px;
+  padding: var(--sp-2) var(--sp-3);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   background: var(--bg-surface-2);
@@ -1191,7 +1191,7 @@
 .wn-preset-name {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--sp-2);
   font-size: var(--ts-body);
   font-weight: 550;
   color: var(--text-primary);
@@ -1213,15 +1213,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 14px 18px;
+  gap: var(--sp-4);
+  padding: var(--sp-4) var(--sp-5);
   flex-wrap: wrap;
 }
 
 .wn-running-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--sp-3);
   min-width: 0;
 }
 
@@ -1263,7 +1263,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
+  gap: var(--sp-5);
   flex-wrap: wrap;
 }
 
@@ -1275,7 +1275,7 @@
 .wn-launch-title {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--sp-3);
   flex-wrap: wrap;
 }
 
@@ -1286,7 +1286,7 @@
 }
 
 .wn-launch-desc {
-  margin-top: 5px;
+  margin-top: var(--sp-1);
   font-size: var(--ts-callout);
   line-height: 1.6;
   max-width: 62ch;
@@ -1296,7 +1296,7 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--sp-3);
 }
 
 .wn-launch-actions .btn-lg {
@@ -1307,10 +1307,10 @@
 .wn-engine-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--sp-3);
   flex-wrap: wrap;
-  margin-top: 14px;
-  padding-top: 14px;
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-4);
   border-top: 1px solid var(--border);
 }
 
@@ -1336,7 +1336,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--sp-4);
   flex-wrap: wrap;
 }
 
@@ -1345,13 +1345,13 @@
   min-width: 240px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 
 .wn-vpn-head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--sp-3);
   flex-wrap: wrap;
 }
 
@@ -1368,13 +1368,13 @@
 .wn-vpn-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
   flex-shrink: 0;
 }
 
 .wn-vpn-steps {
-  margin: 12px 0 0;
-  padding-left: 20px;
+  margin: var(--sp-3) 0 0;
+  padding-left: var(--sp-5);
   font-size: var(--ts-callout);
   line-height: 2;
   color: var(--text-dim);
@@ -1388,9 +1388,9 @@
 .wn-vpn-live {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin-top: 14px;
-  padding-top: 12px;
+  gap: var(--sp-1);
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-3);
   border-top: 1px solid var(--border);
   font-size: var(--ts-footnote);
   line-height: 1.7;
@@ -1399,20 +1399,20 @@
 /* ---------------- 弱网：手动代理向导（ROM 禁止 adb 写设置时） ---------------- */
 
 .wn-manual {
-  margin-top: 14px;
-  padding: 14px 16px 16px;
+  margin-top: var(--sp-4);
+  padding: var(--sp-4) var(--sp-4) var(--sp-4);
   border: 1px solid var(--warn-border, var(--accent-border));
   border-radius: var(--r-md);
   background: var(--bg-inset);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--sp-3);
 }
 
 .wn-manual-head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--sp-3);
   flex-wrap: wrap;
 }
 
@@ -1423,17 +1423,17 @@
 
 .wn-manual-steps {
   margin: 0;
-  padding-left: 20px;
+  padding-left: var(--sp-5);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--sp-2);
   font-size: var(--ts-callout);
   line-height: 1.7;
   color: var(--text-secondary);
 }
 
 .wn-manual-steps .mono {
-  padding: 1px 5px;
+  padding: 1px var(--sp-1);
   border-radius: var(--r-sm);
   background: var(--bg-hover);
 }
@@ -1441,15 +1441,15 @@
 .wn-manual-foot {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: var(--sp-5);
   flex-wrap: wrap;
   font-size: var(--ts-footnote);
-  padding-top: 10px;
+  padding-top: var(--sp-3);
   border-top: 1px dashed var(--border);
 }
 
 .wn-manual-addr {
-  padding: 2px 8px;
+  padding: 2px var(--sp-2);
   border-radius: var(--r-sm);
   background: var(--accent-soft);
   color: var(--accent);
@@ -1463,9 +1463,9 @@
 .wn-stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
-  gap: 10px;
-  margin-top: 14px;
-  padding-top: 14px;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-4);
   border-top: 1px solid var(--border);
 }
 
@@ -1473,7 +1473,7 @@
   display: flex;
   flex-direction: column;
   gap: 3px;
-  padding: 9px 11px;
+  padding: var(--sp-2) var(--sp-3);
   background: var(--bg-inset);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
@@ -1548,9 +1548,9 @@
 .app-star.lg {
   width: auto;
   height: 28px;
-  padding: 0 10px;
+  padding: 0 var(--sp-3);
   font-size: var(--ts-footnote);
-  gap: 4px;
+  gap: var(--sp-1);
   border-color: var(--border);
   background: var(--bg-inset);
 }
@@ -1562,16 +1562,16 @@
 /* 未选中应用时的常用应用快捷启动 */
 
 .fav-quick {
-  padding: 16px 18px 18px;
+  padding: var(--sp-4) var(--sp-5) var(--sp-5);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--sp-3);
 }
 
 .fav-quick-head {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: var(--sp-3);
   flex-wrap: wrap;
 }
 
@@ -1587,14 +1587,14 @@
 .fav-quick-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 
 .fav-quick-item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   background: var(--bg-inset);
@@ -1683,8 +1683,8 @@
  */
 .update-auto {
   align-items: center;
-  gap: 8px;
-  padding: 8px 0 2px;
+  gap: var(--sp-2);
+  padding: var(--sp-2) 0 2px;
   border-top: 1px dashed var(--border);
 }
 
@@ -1703,17 +1703,17 @@
    *    Step 2 §5.2.4 统一圆角时（允许视觉变化）再收进 token。
    */
   border-radius: 10px;
-  padding: 10px 12px;
+  padding: var(--sp-3) var(--sp-3);
   background: var(--surface-2, rgba(127, 127, 127, 0.06));
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 
 .update-ready-head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--sp-3);
   flex-wrap: wrap;
 }
 
@@ -1732,7 +1732,7 @@
   white-space: pre-line;
   color: var(--text-secondary);
   border-left: 2px solid var(--border-strong);
-  padding-left: 10px;
+  padding-left: var(--sp-3);
 }
 
 /* ================================================================== */
@@ -1742,7 +1742,7 @@
 .ck-layout {
   display: grid;
   grid-template-columns: minmax(420px, 1.5fr) minmax(280px, 1fr);
-  gap: 16px;
+  gap: var(--sp-4);
   align-items: start;
 }
 
@@ -1755,7 +1755,7 @@
 .ck-col {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--sp-4);
   min-width: 0;
 }
 
@@ -1778,14 +1778,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--sp-4);
   flex-wrap: wrap;
 }
 
 .ck-run-info {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: var(--sp-1);
   min-width: 0;
   flex: 1;
 }
@@ -1793,7 +1793,7 @@
 .ck-run-title {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: var(--sp-2);
   flex-wrap: wrap;
   font-size: var(--ts-headline);
 }
@@ -1806,15 +1806,15 @@
 .ck-run-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
   flex-wrap: wrap;
 }
 
 .ck-progress {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-top: 12px;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
 }
 
 .ck-progress .progress {
@@ -1834,7 +1834,7 @@
 .ck-steps {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--sp-2);
   /* 取视口与固定值的较小者：窗口高时不过分长，窗口矮时留出下方预览图的位置 */
   max-height: min(58vh, 560px);
   overflow-y: auto;
@@ -1875,8 +1875,8 @@
 .ck-step-head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-2);
   border-bottom: 1px solid var(--border);
   background: var(--bg-surface);
 }
@@ -1911,7 +1911,7 @@
   flex: 0 0 96px;
   height: 26px;
   font-size: var(--ts-footnote);
-  padding: 0 6px;
+  padding: 0 var(--sp-2);
 }
 
 .ck-step-text {
@@ -1954,8 +1954,8 @@
 .ck-step-body {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-  gap: 10px;
-  padding: 10px;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
 }
 
 .ck-step-body .field {
@@ -1984,7 +1984,7 @@
 .ck-meta-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 14px;
+  gap: var(--sp-3) var(--sp-4);
 }
 
 /* ---------------- 脚本库 ---------------- */
@@ -1992,7 +1992,7 @@
 .ck-script-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--sp-2);
   max-height: 300px;
   overflow-y: auto;
 }
@@ -2000,8 +2000,8 @@
 .ck-script {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   background: var(--bg-surface-2);
@@ -2033,7 +2033,7 @@
 .ck-script-name {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-2);
   font-size: var(--ts-body);
   font-weight: 550;
   color: var(--text-primary);
@@ -2082,14 +2082,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: var(--sp-4);
   flex-wrap: wrap;
 }
 
 .ck-rec-brand {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: var(--sp-2);
   flex-wrap: wrap;
   font-size: var(--ts-headline);
 }
@@ -2101,7 +2101,7 @@
 .ck-rec-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
   flex-wrap: wrap;
 }
 
@@ -2120,16 +2120,16 @@
 }
 
 .ck-rec-note {
-  margin: 10px 0 0;
+  margin: var(--sp-3) 0 0;
   line-height: 1.7;
 }
 
 .ck-rec-steps {
-  margin: 10px 0 0;
-  padding-left: 20px;
+  margin: var(--sp-3) 0 0;
+  padding-left: var(--sp-5);
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: var(--sp-1);
   font-size: var(--ts-callout);
   color: var(--text-secondary);
   line-height: 1.7;
@@ -2138,9 +2138,9 @@
 .ck-rec-stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: 10px;
-  margin-top: 14px;
-  padding-top: 14px;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-4);
   border-top: 1px solid var(--border);
 }
 
@@ -2148,10 +2148,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: var(--sp-4);
   flex-wrap: wrap;
-  margin-top: 14px;
-  padding: 12px 14px;
+  margin-top: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
   border: 1px solid var(--accent-border);
   background: var(--accent-soft);
   border-radius: var(--r-md);
@@ -2161,7 +2161,7 @@
 
 .ck-frame-row {
   display: flex;
-  gap: 8px;
+  gap: var(--sp-2);
   flex-wrap: wrap;
 }
 
@@ -2169,7 +2169,7 @@
   display: flex;
   flex-direction: column;
   gap: 1px;
-  padding: 5px 10px;
+  padding: var(--sp-1) var(--sp-3);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   background: var(--bg-surface-2);
@@ -2204,7 +2204,7 @@
 .ck-frame-view {
   display: flex;
   justify-content: center;
-  padding: 12px;
+  padding: var(--sp-3);
   background: var(--bg-inset);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
@@ -2222,7 +2222,7 @@
 .ck-sys-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 10px 16px;
+  gap: var(--sp-3) var(--sp-4);
   max-height: 200px;
   overflow-y: auto;
 }
@@ -2237,9 +2237,9 @@
 .ck-live {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-  padding: 7px 10px;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
   background: var(--bg-inset);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
@@ -2273,7 +2273,7 @@
 .ck-pv {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 
 /*
@@ -2310,7 +2310,7 @@
   width: 200px;
   height: 280px;
   line-height: normal;
-  padding: 12px;
+  padding: var(--sp-3);
   text-align: center;
   font-size: var(--ts-footnote);
 }
@@ -2330,7 +2330,7 @@
 .ck-pv-foot {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--sp-1);
   font-size: var(--ts-footnote);
   min-height: 18px;
 }
@@ -2350,13 +2350,13 @@
  * Field 组件本身不带外边距，相邻两行会紧贴 —— 这里补一个行间距。
  */
 .accent-field {
-  margin-top: 16px;
+  margin-top: var(--sp-4);
 }
 
 .accent-picker {
   display: flex;
   align-items: flex-start;
-  gap: 16px;
+  gap: var(--sp-4);
   flex-wrap: wrap;
   padding-top: 2px;
 }
@@ -2365,7 +2365,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 7px;
+  gap: var(--sp-2);
   padding: 0;
   background: none;
   border: none;
@@ -2413,10 +2413,10 @@
  * 与主题色那一行同属「外观」卡片，所以顶部留出同样的间距。
  */
 .glass-tune {
-  margin-top: 16px;
+  margin-top: var(--sp-4);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--sp-4);
 }
 
 .glass-tune-hint {
@@ -2430,7 +2430,7 @@
 
 /* 色块下方的说明句（互斥提示 / 派生说明 / 使用说明都用它） */
 .accent-note {
-  margin-top: 8px;
+  margin-top: var(--sp-2);
   line-height: 1.55;
   max-width: 620px;
 }
@@ -2471,20 +2471,20 @@
 /* ---------------- 设置页 · 自定义主题色面板 ---------------- */
 
 .custom-accent {
-  margin-top: 14px;
-  padding: 12px 14px;
+  margin-top: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   background: var(--bg-surface-2);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--sp-3);
 }
 
 .custom-accent-line {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--sp-3);
 }
 
 /*
@@ -2527,7 +2527,7 @@
 .custom-accent-presets {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
   flex-wrap: wrap;
 }
 
@@ -2554,7 +2554,7 @@
 .setting-line {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--sp-3);
   min-height: 24px;
 }
 
@@ -2575,7 +2575,7 @@
 /* 单行设置项下面的一句解释（v1.1.9，插入自动投屏）。
  * 规则有三重门槛，光靠一个开关名字说不清，必须补一行说明。 */
 .setting-note {
-  margin: 10px 0 0;
+  margin: var(--sp-3) 0 0;
   font-size: var(--ts-footnote);
   line-height: 1.6;
   color: var(--text-secondary);
@@ -2586,7 +2586,7 @@
 .setting-link {
   border: 0;
   background: none;
-  padding: 3px 6px;
+  padding: 3px var(--sp-2);
   border-radius: 6px;
   font-size: var(--ts-footnote);
   color: var(--text-secondary);
@@ -2605,7 +2605,7 @@
 .ai-page {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--sp-4);
 }
 
 /* 页内标签栏：「对话 / 崩溃报告」+ 右侧当前模型 */
@@ -2613,14 +2613,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--sp-3);
   flex-wrap: wrap;
 }
 
 .ai-head-side {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
   min-width: 0;
 }
 
@@ -2629,12 +2629,12 @@
 .ai-cfg {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--sp-4);
 }
 
 .ai-cfg-row {
   display: flex;
-  gap: 14px;
+  gap: var(--sp-4);
   flex-wrap: wrap;
   align-items: flex-end;
 }
@@ -2647,8 +2647,8 @@
 .ai-cfg-col {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding-top: 12px;
+  gap: var(--sp-4);
+  padding-top: var(--sp-3);
 }
 
 .ai-cfg-actions {
@@ -2675,12 +2675,12 @@
  * 天天改的只有 Key 与模型，展开着会把上面三行挤下去。 */
 .ai-cfg-more {
   border-top: 1px dashed var(--border);
-  padding-top: 4px;
+  padding-top: var(--sp-1);
 }
 
 .ai-cfg-more > summary {
   cursor: pointer;
-  padding: 8px 0;
+  padding: var(--sp-2) 0;
   font-size: var(--ts-body);
   color: var(--text-secondary);
   user-select: none;
@@ -2695,7 +2695,7 @@
 .ai-layout {
   display: grid;
   grid-template-columns: minmax(190px, 230px) minmax(0, 1fr);
-  gap: 14px;
+  gap: var(--sp-4);
   align-items: stretch;
 }
 
@@ -2717,26 +2717,26 @@
 }
 
 .ai-side-head {
-  padding: 10px 10px 8px;
+  padding: var(--sp-3) var(--sp-3) var(--sp-2);
   border-bottom: 1px solid var(--border);
 }
 
 .ai-side-foot {
-  padding: 8px 10px;
+  padding: var(--sp-2) var(--sp-3);
   border-top: 1px solid var(--border);
 }
 
 .ai-sessions {
   flex: 1;
   overflow-y: auto;
-  padding: 8px;
+  padding: var(--sp-2);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--sp-1);
 }
 
 .ai-side-empty {
-  margin: 14px 6px;
+  margin: var(--sp-4) var(--sp-2);
   font-size: var(--ts-callout);
   color: var(--text-tertiary);
   line-height: 1.6;
@@ -2746,8 +2746,8 @@
 .ai-session {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 8px;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-2);
   border-radius: var(--r-md);
   cursor: pointer;
   transition: background var(--t-fast);
@@ -2833,10 +2833,10 @@
 .ai-msgs {
   flex: 1;
   overflow-y: auto;
-  padding: 16px;
+  padding: var(--sp-4);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--sp-3);
   /*
    * 🔴 这里**不能**写 scroll-behavior: smooth（v1.1.19 及以前是这么写的）。
    *
@@ -2858,13 +2858,13 @@
 
 .ai-bubble {
   max-width: min(760px, 88%);
-  padding: 10px 12px;
+  padding: var(--sp-3) var(--sp-3);
   border-radius: var(--r-lg);
   font-size: var(--ts-body);
   line-height: 1.68;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--sp-2);
   overflow-wrap: anywhere;
 }
 
@@ -2892,22 +2892,22 @@
 .ai-bubble.pending {
   flex-direction: row;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
   color: var(--text-secondary);
 }
 
 .ai-bubble-atts {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 
 .ai-bubble-att {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--sp-1);
   max-width: 100%;
-  padding: 2px 8px;
+  padding: 2px var(--sp-2);
   border-radius: var(--r-full);
   background: var(--bg-surface);
   border: 1px solid var(--border);
@@ -2930,7 +2930,7 @@
 
 .ai-bubble-foot {
   display: flex;
-  gap: 6px;
+  gap: var(--sp-2);
   font-size: var(--ts-caption);
   color: var(--text-tertiary);
 }
@@ -2940,7 +2940,7 @@
 .ai-steps {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 
 .ai-step {
@@ -2968,8 +2968,8 @@
 .ai-step-head {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 8px;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-2);
   background: var(--bg-surface-2);
 }
 
@@ -2998,7 +2998,7 @@
 
 .ai-step-badge {
   flex: none;
-  padding: 0 6px;
+  padding: 0 var(--sp-2);
   border: 1px solid var(--border);
   border-radius: var(--r-full);
   font-size: var(--ts-micro);
@@ -3027,20 +3027,20 @@
 }
 
 .ai-step-reason {
-  padding: 5px 8px 0;
+  padding: var(--sp-1) var(--sp-2) 0;
   font-size: var(--ts-caption);
   line-height: 1.6;
   color: var(--text-secondary);
 }
 
 .ai-step-why {
-  padding: 4px 8px 7px;
+  padding: var(--sp-1) var(--sp-2) var(--sp-2);
   font-size: var(--ts-caption);
   color: var(--warn);
 }
 
 .ai-step-out {
-  padding: 0 8px 6px;
+  padding: 0 var(--sp-2) var(--sp-2);
 }
 
 /* 输出标题行：左边折叠开关，右边复制（不展开也能复制整段输出） */
@@ -3048,7 +3048,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 
 .ai-step-toggle {
@@ -3070,7 +3070,7 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 1px 5px;
+  padding: 1px var(--sp-1);
   border: 1px solid transparent;
   border-radius: var(--r-sm);
   background: none;
@@ -3106,8 +3106,8 @@
 }
 
 .ai-step-out pre {
-  margin: 4px 0 0;
-  padding: 8px 10px;
+  margin: var(--sp-1) 0 0;
+  padding: var(--sp-2) var(--sp-3);
   max-height: 260px;
   overflow: auto;
   border-radius: var(--r-sm);
@@ -3128,9 +3128,9 @@
 .ai-adb-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--sp-1);
   height: 26px;
-  padding: 0 9px;
+  padding: 0 var(--sp-2);
   border: 1px solid var(--border);
   border-radius: var(--r-full);
   background: transparent;
@@ -3159,17 +3159,17 @@
 
 .ai-composer {
   border-top: 1px solid var(--border);
-  padding: 10px 12px 12px;
+  padding: var(--sp-3) var(--sp-3) var(--sp-3);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--sp-2);
   background: var(--bg-surface-2);
 }
 
 .ai-atts {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--sp-2);
   max-height: 92px;
   overflow-y: auto;
 }
@@ -3177,8 +3177,8 @@
 .ai-att {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 6px 3px 4px;
+  gap: var(--sp-2);
+  padding: 3px var(--sp-2) 3px var(--sp-1);
   border-radius: var(--r-md);
   background: var(--bg-surface);
   border: 1px solid var(--border);
@@ -3233,7 +3233,7 @@
 .ai-link-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 
 .ai-link-row .input {
@@ -3252,7 +3252,7 @@
 .ai-composer-bar {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 
 .ai-spacer {
@@ -3264,8 +3264,8 @@
 .ai-status {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 11px 14px;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
   border-radius: var(--r-lg);
   border: 1px solid var(--border);
   background: var(--bg-surface);
@@ -3314,12 +3314,12 @@
 /* ---------------- 报告列表项 ---------------- */
 
 .ai-report-item {
-  padding: 8px 9px;
+  padding: var(--sp-2) var(--sp-2);
   border-radius: var(--r-md);
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--sp-1);
   transition: background var(--t-fast);
 }
 
@@ -3334,7 +3334,7 @@
 .ai-report-top {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 
 .ai-unread-dot {
@@ -3386,11 +3386,11 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--sp-3);
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
-  padding: 14px 16px 16px;
+  padding: var(--sp-4) var(--sp-4) var(--sp-4);
   min-height: 380px;
   max-height: calc(100vh - 300px);
   overflow-y: auto;
@@ -3403,15 +3403,15 @@
 .ai-report-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
   flex-wrap: wrap;
 }
 
 .ai-report-meta {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 10px 16px;
-  padding: 12px 14px;
+  gap: var(--sp-3) var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
   border-radius: var(--r-md);
   background: var(--bg-inset);
   border: 1px solid var(--border);
@@ -3456,36 +3456,36 @@
 .ai-md h2 {
   font-size: var(--ts-headline);
   font-weight: 650;
-  margin: 4px 0 8px;
+  margin: var(--sp-1) 0 var(--sp-2);
 }
 
 .ai-md h3 {
   font-size: var(--ts-headline);
   font-weight: 640;
-  margin: 12px 0 6px;
-  padding-left: 8px;
+  margin: var(--sp-3) 0 var(--sp-2);
+  padding-left: var(--sp-2);
   border-left: 3px solid var(--accent);
 }
 
 .ai-md h4 {
   font-size: var(--ts-body);
   font-weight: 620;
-  margin: 10px 0 4px;
+  margin: var(--sp-3) 0 var(--sp-1);
 }
 
 .ai-md p {
-  margin: 5px 0;
+  margin: var(--sp-1) 0;
 }
 
 .ai-md hr {
   border: 0;
   border-top: 1px solid var(--border);
-  margin: 12px 0;
+  margin: var(--sp-3) 0;
 }
 
 .ai-md blockquote {
-  margin: 6px 0;
-  padding: 6px 10px;
+  margin: var(--sp-2) 0;
+  padding: var(--sp-2) var(--sp-3);
   border-left: 3px solid var(--warn);
   background: var(--warn-soft);
   border-radius: var(--r-sm);
@@ -3494,7 +3494,7 @@
 
 .ai-md-li {
   display: flex;
-  gap: 7px;
+  gap: var(--sp-2);
   margin: 3px 0;
   padding-left: 2px;
 }
@@ -3508,15 +3508,15 @@
 .ai-md code {
   font-family: var(--font-mono);
   font-size: var(--ts-footnote);
-  padding: 1px 5px;
+  padding: 1px var(--sp-1);
   border-radius: var(--r-sm);
   background: var(--bg-hover);
   color: var(--text-primary);
 }
 
 .ai-md pre {
-  margin: 8px 0;
-  padding: 10px 12px;
+  margin: var(--sp-2) 0;
+  padding: var(--sp-3) var(--sp-3);
   border-radius: var(--r-md);
   background: var(--code-bg);
   color: var(--code-text);
@@ -3553,7 +3553,7 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 1px 5px;
+  padding: 1px var(--sp-1);
   border: 0;
   border-radius: var(--r-sm);
   background: none;
@@ -3598,8 +3598,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 8px 10px;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
   border-radius: var(--r-md);
   border: 1px dashed var(--accent-border);
   background: var(--bg-surface);
@@ -3637,8 +3637,8 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 18px 20px 16px;
+  gap: var(--sp-3);
+  padding: var(--sp-5) var(--sp-5) var(--sp-4);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
   background: var(--bg-surface);
@@ -3676,7 +3676,7 @@
 
 .ai-export-empty {
   margin: 0;
-  padding: 10px 0;
+  padding: var(--sp-3) 0;
   color: var(--text-secondary);
   font-size: var(--ts-body);
 }
@@ -3688,13 +3688,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 
 .ai-export-name code {
   font-family: var(--font-mono);
   font-size: var(--ts-caption);
-  padding: 1px 6px;
+  padding: 1px var(--sp-2);
   border-radius: var(--r-sm);
   background: var(--bg-hover);
   color: var(--text-primary);
@@ -3708,7 +3708,7 @@
 .ai-export-saved {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--sp-2);
   font-size: var(--ts-footnote);
 }
 
@@ -3720,7 +3720,7 @@
 
 .ai-export-saved-acts {
   display: flex;
-  gap: 10px;
+  gap: var(--sp-3);
 }
 
 .ai-export-saved-acts button {
@@ -3736,7 +3736,7 @@
 .ai-export-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
   margin-top: 2px;
 }
 
@@ -3750,15 +3750,15 @@
 .ai-arts {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--sp-2);
   margin-top: 2px;
 }
 
 .ai-art {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 7px 9px;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-2);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   background: var(--bg-surface);
@@ -3816,7 +3816,7 @@
 
 .ai-art-act {
   flex: 0 0 auto;
-  padding: 2px 7px;
+  padding: 2px var(--sp-2);
   border: 0;
   border-radius: var(--r-sm);
   background: none;
@@ -3844,13 +3844,13 @@
 .ai-out-body {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--sp-2);
   max-height: min(52vh, 460px);
   overflow-y: auto;
 }
 
 .ai-out-group {
-  margin: 8px 0 0;
+  margin: var(--sp-2) 0 0;
   font-size: var(--ts-caption);
   color: var(--text-tertiary);
 }
@@ -3862,8 +3862,8 @@
 .ai-out-foot {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding-top: 10px;
+  gap: var(--sp-2);
+  padding-top: var(--sp-3);
   border-top: 1px solid var(--border);
 }
 
@@ -3877,7 +3877,7 @@
 /* AI 回复里的表格（v1.1.17）—— 判定逻辑与导出共用 readMdTable */
 .ai-md-table-wrap {
   overflow-x: auto;
-  margin: 8px 0;
+  margin: var(--sp-2) 0;
   border: 1px solid var(--border);
   border-radius: var(--r-md);
 }
@@ -3890,7 +3890,7 @@
 
 .ai-md-table th,
 .ai-md-table td {
-  padding: 5px 10px;
+  padding: var(--sp-1) var(--sp-3);
   border-bottom: 1px solid var(--border);
   border-right: 1px solid var(--border);
   text-align: left;
@@ -3921,7 +3921,7 @@
 .mdns-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--sp-2);
   max-height: 180px;
   overflow: auto;
   padding: 2px;
@@ -3930,9 +3930,9 @@
 .mdns-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--sp-3);
   width: 100%;
-  padding: 8px 10px;
+  padding: var(--sp-2) var(--sp-3);
   border: 1px solid var(--border);
   border-radius: var(--r-sm);
   background: var(--bg-surface);
@@ -3986,8 +3986,8 @@
 .devfs-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 7px 10px;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
   font-size: var(--ts-callout);
   border-bottom: 1px solid var(--border);
   cursor: default;
@@ -4071,8 +4071,8 @@
 .devfs-head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 10px;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
   font-size: var(--ts-caption);
   color: var(--text-tertiary);
   border-bottom: 1px solid var(--border);
@@ -4082,13 +4082,13 @@
 .perf-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--sp-3);
 }
 
 .perf-card {
   border: 1px solid var(--border);
   border-radius: 10px;
-  padding: 10px 12px 8px;
+  padding: var(--sp-3) var(--sp-3) var(--sp-2);
   background: var(--bg-surface);
   min-width: 0;
 }
@@ -4128,16 +4128,16 @@
 .perf-sub {
   font-size: var(--ts-caption);
   color: var(--text-tertiary);
-  margin-top: 6px;
+  margin-top: var(--sp-2);
 }
 
 /* ---------------- 多设备批量操作（v1.1.29） ---------------- */
 .batch-bar {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
   flex-wrap: wrap;
-  padding: 8px 14px;
+  padding: var(--sp-2) var(--sp-4);
   border-bottom: 1px solid var(--border);
   background: var(--bg-surface-2);
 }
@@ -4171,14 +4171,14 @@
 .insp-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 14px;
+  gap: var(--sp-4);
 }
 
 .insp-view,
 .insp-side {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--sp-2);
   min-width: 0;
 }
 
@@ -4228,10 +4228,10 @@
 
 .insp-row {
   display: flex;
-  gap: 8px;
+  gap: var(--sp-2);
   align-items: baseline;
   width: 100%;
-  padding: 5px 8px;
+  padding: var(--sp-1) var(--sp-2);
   border: 0;
   background: transparent;
   text-align: left;
@@ -4272,7 +4272,7 @@
 .insp-props {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--sp-2);
   align-items: flex-start;
 }
 

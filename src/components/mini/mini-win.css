@@ -41,8 +41,8 @@ html[data-win='mini-win'] #root {
   height: 36px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 6px 0 10px;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-2) 0 var(--sp-3);
   background: var(--bg-titlebar, var(--bg-panel));
   border-bottom: 1px solid var(--border);
   user-select: none;
@@ -121,8 +121,8 @@ html[data-win='mini-win'] #root {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 10px 12px 12px;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-3) var(--sp-3);
   overflow-y: auto;
   overflow-x: hidden;
 }

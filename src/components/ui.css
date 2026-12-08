@@ -25,7 +25,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--sp-2);
   border-radius: var(--r-md);
   font-weight: 500;
   white-space: nowrap;
@@ -52,17 +52,17 @@
 
 .btn-sm {
   height: 28px;
-  padding: 0 10px;
+  padding: 0 var(--sp-3);
   font-size: var(--ts-callout);
 }
 .btn-md {
   height: 34px;
-  padding: 0 14px;
+  padding: 0 var(--sp-4);
   font-size: var(--ts-body);
 }
 .btn-lg {
   height: 40px;
-  padding: 0 20px;
+  padding: 0 var(--sp-5);
   font-size: var(--ts-headline);
 }
 
@@ -194,8 +194,8 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
-  padding: 15px 18px 0;
+  gap: var(--sp-4);
+  padding: var(--sp-4) var(--sp-5) 0;
 }
 
 .card-head-text {
@@ -220,11 +220,11 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 
 .card-body {
-  padding: 15px 18px 18px;
+  padding: var(--sp-4) var(--sp-5) var(--sp-5);
 }
 
 /* ---------------- 可折叠 Card ----------------
@@ -252,13 +252,13 @@
 
 /* 收起时下方没有内容，补上底部内边距，卡片才是个完整的方块 */
 .card.is-collapsed > .card-head {
-  padding-bottom: 15px;
+  padding-bottom: var(--sp-4);
 }
 
 .card-collapsible .card-title {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 
 .card-toggle-icon {
@@ -276,7 +276,7 @@
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--sp-2);
   min-width: 0;
 }
 
@@ -286,7 +286,7 @@
   color: var(--text-secondary);
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 
 .field-hint {
@@ -303,7 +303,7 @@
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--r-md);
-  padding: 0 11px;
+  padding: 0 var(--sp-3);
   height: 34px;
   font-size: var(--ts-body);
   color: var(--text-primary);
@@ -335,12 +335,12 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238b95a3' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 10px center;
-  padding-right: 30px;
+  padding-right: var(--sp-7);
 }
 
 .textarea {
   height: auto;
-  padding: 10px 11px;
+  padding: var(--sp-3) var(--sp-3);
   resize: vertical;
   min-height: 90px;
   line-height: 1.65;
@@ -370,7 +370,7 @@
 .switch-row {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: var(--sp-2);
   cursor: pointer;
 }
 
@@ -427,7 +427,7 @@
 }
 
 .segmented-item {
-  padding: 0 12px;
+  padding: 0 var(--sp-3);
   height: 26px;
   border-radius: calc(var(--r-md) - 2px);
   font-size: var(--ts-callout);
@@ -443,7 +443,7 @@
 
 .segmented-md .segmented-item {
   height: 28px;
-  padding: 0 14px;
+  padding: 0 var(--sp-4);
   font-size: var(--ts-body);
 }
 
@@ -466,7 +466,7 @@
 .slider {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--sp-3);
   /*
    * 🔴 width:100% + min-width:0 两个都要：
    *    .field 是 flex 列容器，子项默认 align-items:stretch 会撑满，但
@@ -545,9 +545,9 @@
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--sp-1);
   height: 21px;
-  padding: 0 8px;
+  padding: 0 var(--sp-2);
   border-radius: var(--r-full);
   font-size: var(--ts-caption);
   font-weight: 500;
@@ -596,15 +596,15 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 40px 20px;
+  padding: var(--sp-8) var(--sp-5);
   text-align: center;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 
 .empty-icon {
   color: var(--text-tertiary);
   opacity: 0.5;
-  margin-bottom: 4px;
+  margin-bottom: var(--sp-1);
 }
 
 .empty-title {
@@ -622,7 +622,7 @@
 }
 
 .empty-action {
-  margin-top: 10px;
+  margin-top: var(--sp-3);
 }
 
 /* ---------------- Notice ---------------- */
@@ -630,8 +630,8 @@
 .notice {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 11px 13px;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-3);
   border-radius: var(--r-md);
   font-size: var(--ts-callout);
   line-height: 1.6;

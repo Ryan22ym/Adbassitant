@@ -41,10 +41,10 @@
    * 加按钮时只改主进程的 BAR_SLOTS，这里不用动。
    */
   flex-direction: column;
-  gap: 12px;
+  gap: var(--sp-3);
   align-items: center;
   justify-content: center;
-  padding: 6px;
+  padding: var(--sp-2);
   /* 投屏窗口特别矮时（高度被压到 44）宁可能裁掉，也不要溢出到窗口外 */
   overflow: hidden;
   /* 整条只有按钮区域接收鼠标；其余透明处由主进程的 ignoreMouseEvents 管 */

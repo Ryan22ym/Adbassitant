@@ -536,7 +536,7 @@
   height: var(--titlebar-h);
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
   -webkit-app-region: no-drag; /* 按钮要能点，不能当拖拽区 */
 }
 
