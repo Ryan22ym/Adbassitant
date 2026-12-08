@@ -17,7 +17,7 @@
 .tab {
   padding: 7px 14px;
   border-radius: var(--r-md);
-  font-size: 13px;
+  font-size: var(--ts-body);
   font-weight: 500;
   color: var(--text-secondary);
   /* hover / .active 实际改：background / color */
@@ -95,7 +95,7 @@
   align-items: center;
   justify-content: center;
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--ts-headline);
   flex: none;
   border: 1px solid var(--border);
 }
@@ -115,7 +115,7 @@
 }
 
 .device-name {
-  font-size: 13.5px;
+  font-size: var(--ts-body);
   font-weight: 550;
   color: var(--text-primary);
   overflow: hidden;
@@ -124,7 +124,7 @@
 }
 
 .device-serial {
-  font-size: 11.5px;
+  font-size: var(--ts-caption);
   color: var(--text-tertiary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -158,7 +158,7 @@
 
 .shortcut kbd {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--ts-caption);
   padding: 2px 7px;
   border-radius: var(--r-sm);
   background: var(--bg-surface);
@@ -170,7 +170,7 @@
 }
 
 .shortcut span {
-  font-size: 12.5px;
+  font-size: var(--ts-callout);
   color: var(--text-secondary);
 }
 
@@ -219,7 +219,7 @@
 }
 
 .shot-name {
-  font-size: 11.5px;
+  font-size: var(--ts-caption);
   color: var(--text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -241,7 +241,7 @@
   background: var(--bg-inset);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
-  font-size: 12px;
+  font-size: var(--ts-footnote);
   overflow: hidden;
 }
 
@@ -272,12 +272,12 @@
 }
 
 .res-label {
-  font-size: 11.5px;
+  font-size: var(--ts-caption);
   color: var(--text-tertiary);
 }
 
 .res-value {
-  font-size: 15px;
+  font-size: var(--ts-headline);
   font-weight: 620;
   font-family: var(--font-mono);
   display: flex;
@@ -310,7 +310,7 @@
   gap: 8px;
   padding: 5px 8px;
   border-radius: var(--r-sm);
-  font-size: 12.5px;
+  font-size: var(--ts-callout);
 }
 
 .file-item:hover {
@@ -324,7 +324,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--ts-caption);
   user-select: text;
 }
 
@@ -333,7 +333,7 @@
   height: 20px;
   border-radius: var(--r-sm);
   color: var(--text-tertiary);
-  font-size: 15px;
+  font-size: var(--ts-headline);
   line-height: 1;
   display: flex;
   align-items: center;
@@ -350,7 +350,7 @@
 
 .prompt-prefix {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--ts-footnote);
   color: var(--text-tertiary);
   flex: none;
   user-select: none;
@@ -383,13 +383,13 @@
 }
 
 .quick-label {
-  font-size: 12.5px;
+  font-size: var(--ts-callout);
   font-weight: 550;
   color: var(--text-primary);
 }
 
 .quick-desc {
-  font-size: 11px;
+  font-size: var(--ts-caption);
   color: var(--text-tertiary);
 }
 
@@ -408,7 +408,7 @@
 
 .result-cmd {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--ts-footnote);
   color: var(--text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -435,7 +435,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: var(--ts-callout);
   color: var(--text-secondary);
   cursor: pointer;
   user-select: none;
@@ -464,7 +464,7 @@
   flex: none;
   width: 34px;
   text-align: center;
-  font-size: 10.5px;
+  font-size: var(--ts-micro);
   border-radius: var(--r-sm);
   padding: 1px 0;
   opacity: 0.9;
@@ -493,7 +493,7 @@
 
 .log-toggle {
   flex: none;
-  font-size: 11px;
+  font-size: var(--ts-caption);
   color: var(--accent);
   opacity: 0.85;
 }
@@ -512,7 +512,7 @@
   gap: 10px;
   padding: 8px 10px;
   border-radius: var(--r-md);
-  font-size: 12.5px;
+  font-size: var(--ts-callout);
 }
 
 .env-row:hover {
@@ -548,7 +548,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11.5px;
+  font-size: var(--ts-caption);
 }
 
 /* ==================================================================
@@ -564,7 +564,7 @@
   border: 1px solid var(--border-strong);
   background: var(--bg-surface);
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--ts-footnote);
   /* hover / .on 实际改：border-color / background / color */
   transition:
     background-color var(--t-fast),
@@ -618,7 +618,7 @@
 }
 
 .apps-tabs .text-dim {
-  font-size: 12.5px;
+  font-size: var(--ts-callout);
 }
 
 /* 页内标签栏右侧的动作区（安装包管理的「刷新 / 立即整理」由 portal 挂进来） */
@@ -653,7 +653,7 @@
   gap: 9px;
   padding: 34px 16px;
   color: var(--text-tertiary);
-  font-size: 12.5px;
+  font-size: var(--ts-callout);
 }
 
 .app-row {
@@ -688,7 +688,7 @@
   align-items: center;
   justify-content: center;
   font-weight: 650;
-  font-size: 14px;
+  font-size: var(--ts-headline);
   background: var(--accent-soft);
   color: var(--accent);
   border: 1px solid var(--accent-border);
@@ -703,7 +703,7 @@
 .app-avatar.lg {
   width: 46px;
   height: 46px;
-  font-size: 19px;
+  font-size: var(--ts-title);
   border-radius: var(--r-lg);
 }
 
@@ -716,7 +716,7 @@
 }
 
 .app-name {
-  font-size: 13px;
+  font-size: var(--ts-body);
   font-weight: 550;
   color: var(--text-primary);
   overflow: hidden;
@@ -725,7 +725,7 @@
 }
 
 .app-pkg {
-  font-size: 11px;
+  font-size: var(--ts-caption);
   color: var(--text-tertiary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -760,7 +760,7 @@
 }
 
 .app-detail-title h4 {
-  font-size: 15px;
+  font-size: var(--ts-headline);
   font-weight: 620;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -785,7 +785,7 @@
 }
 
 .app-info-value {
-  font-size: 13px;
+  font-size: var(--ts-body);
   font-weight: 550;
   color: var(--text-primary);
   font-family: var(--font-mono);
@@ -819,7 +819,7 @@
 }
 
 .perm-chip {
-  font-size: 10.5px;
+  font-size: var(--ts-micro);
   padding: 2px 7px;
   border-radius: var(--r-sm);
   background: var(--bg-surface);
@@ -1040,7 +1040,7 @@
   text-align: right;
   color: var(--text-tertiary);
   font-variant-numeric: tabular-nums;
-  font-size: 11px;
+  font-size: var(--ts-caption);
 }
 
 .logcat-level {
@@ -1048,7 +1048,7 @@
   width: 15px;
   text-align: center;
   font-weight: 700;
-  font-size: 11px;
+  font-size: var(--ts-caption);
 }
 
 .lvl-V {
@@ -1139,11 +1139,11 @@
   background: var(--bg-inset);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
-  font-size: 12px;
+  font-size: var(--ts-footnote);
 }
 
 .wn-summary {
-  font-size: 11.5px;
+  font-size: var(--ts-caption);
   color: var(--text-primary);
 }
 
@@ -1188,13 +1188,13 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 13px;
+  font-size: var(--ts-body);
   font-weight: 550;
   color: var(--text-primary);
 }
 
 .wn-preset-desc {
-  font-size: 11px;
+  font-size: var(--ts-caption);
   color: var(--text-tertiary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1222,13 +1222,13 @@
 }
 
 .wn-running-left strong {
-  font-size: 13.5px;
+  font-size: var(--ts-body);
   font-weight: 620;
 }
 
 .wn-running-left p {
   margin-top: 2px;
-  font-size: 12px;
+  font-size: var(--ts-footnote);
 }
 
 .wn-pulse {
@@ -1276,14 +1276,14 @@
 }
 
 .wn-launch-title strong {
-  font-size: 15.5px;
+  font-size: var(--ts-headline);
   font-weight: 650;
   letter-spacing: 0.2px;
 }
 
 .wn-launch-desc {
   margin-top: 5px;
-  font-size: 12.5px;
+  font-size: var(--ts-callout);
   line-height: 1.6;
   max-width: 62ch;
 }
@@ -1311,7 +1311,7 @@
 }
 
 .wn-engine-hint {
-  font-size: 12px;
+  font-size: var(--ts-footnote);
   flex: 1;
   min-width: 180px;
 }
@@ -1352,11 +1352,11 @@
 }
 
 .wn-vpn-head strong {
-  font-size: 14px;
+  font-size: var(--ts-headline);
 }
 
 .wn-vpn-desc {
-  font-size: 12.5px;
+  font-size: var(--ts-callout);
   line-height: 1.75;
   margin: 0;
 }
@@ -1371,7 +1371,7 @@
 .wn-vpn-steps {
   margin: 12px 0 0;
   padding-left: 20px;
-  font-size: 12.5px;
+  font-size: var(--ts-callout);
   line-height: 2;
   color: var(--text-dim);
 }
@@ -1388,7 +1388,7 @@
   margin-top: 14px;
   padding-top: 12px;
   border-top: 1px solid var(--border);
-  font-size: 12px;
+  font-size: var(--ts-footnote);
   line-height: 1.7;
 }
 
@@ -1413,7 +1413,7 @@
 }
 
 .wn-manual-head strong {
-  font-size: 13.5px;
+  font-size: var(--ts-body);
   font-weight: 620;
 }
 
@@ -1423,7 +1423,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: var(--ts-callout);
   line-height: 1.7;
   color: var(--text-secondary);
 }
@@ -1439,7 +1439,7 @@
   align-items: center;
   gap: 18px;
   flex-wrap: wrap;
-  font-size: 12px;
+  font-size: var(--ts-footnote);
   padding-top: 10px;
   border-top: 1px dashed var(--border);
 }
@@ -1477,13 +1477,13 @@
 }
 
 .wn-stat-label {
-  font-size: 11px;
+  font-size: var(--ts-caption);
   color: var(--text-tertiary);
   white-space: nowrap;
 }
 
 .wn-stat-value {
-  font-size: 13.5px;
+  font-size: var(--ts-body);
   font-weight: 600;
   color: var(--text-primary);
   overflow: hidden;
@@ -1523,7 +1523,7 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--r-sm);
-  font-size: 14px;
+  font-size: var(--ts-headline);
   line-height: 1;
   color: var(--text-tertiary);
   background: transparent;
@@ -1545,7 +1545,7 @@
   width: auto;
   height: 28px;
   padding: 0 10px;
-  font-size: 12px;
+  font-size: var(--ts-footnote);
   gap: 4px;
   border-color: var(--border);
   background: var(--bg-inset);
@@ -1572,12 +1572,12 @@
 }
 
 .fav-quick-head strong {
-  font-size: 14px;
+  font-size: var(--ts-headline);
   font-weight: 620;
 }
 
 .fav-quick-head .text-dim {
-  font-size: 12px;
+  font-size: var(--ts-footnote);
 }
 
 .fav-quick-list {
@@ -1661,7 +1661,7 @@
   display: inline-flex;
   align-items: center;
   flex: none;
-  font-size: 10.5px;
+  font-size: var(--ts-micro);
   font-weight: 700;
   line-height: 1.5;
   letter-spacing: 0.02em;
@@ -1669,7 +1669,7 @@
 }
 
 .update-note {
-  font-size: 12px;
+  font-size: var(--ts-footnote);
   line-height: 1.7;
 }
 
@@ -1685,7 +1685,7 @@
 }
 
 .update-auto-label {
-  font-size: 12.5px;
+  font-size: var(--ts-callout);
   color: var(--text-primary);
 }
 
@@ -1723,7 +1723,7 @@
  * 左边一条细线让它跟周围的 kv / 按钮区分开。
  */
 .update-notes {
-  font-size: 13px;
+  font-size: var(--ts-body);
   line-height: 1.7;
   white-space: pre-line;
   color: var(--text-secondary);
@@ -1791,7 +1791,7 @@
   align-items: center;
   gap: 9px;
   flex-wrap: wrap;
-  font-size: 14px;
+  font-size: var(--ts-headline);
 }
 
 .ck-run-desc {
@@ -1880,7 +1880,7 @@
 .ck-step-idx {
   flex: 0 0 22px;
   text-align: center;
-  font-size: 11px;
+  font-size: var(--ts-caption);
   font-weight: 600;
   font-family: var(--font-mono);
   color: var(--text-tertiary);
@@ -1906,7 +1906,7 @@
 .ck-step-kind {
   flex: 0 0 96px;
   height: 26px;
-  font-size: 12px;
+  font-size: var(--ts-footnote);
   padding: 0 6px;
 }
 
@@ -1916,7 +1916,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11.5px;
+  font-size: var(--ts-caption);
 }
 
 .ck-step-tools {
@@ -1959,13 +1959,13 @@
 }
 
 .ck-step-body .field-label {
-  font-size: 11px;
+  font-size: var(--ts-caption);
 }
 
 .ck-step-body .input,
 .ck-step-body .select {
   height: 30px;
-  font-size: 12.5px;
+  font-size: var(--ts-callout);
 }
 
 .ck-hint {
@@ -2030,7 +2030,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--ts-body);
   font-weight: 550;
   color: var(--text-primary);
   overflow: hidden;
@@ -2039,7 +2039,7 @@
 }
 
 .ck-script-desc {
-  font-size: 11px;
+  font-size: var(--ts-caption);
   color: var(--text-tertiary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2087,11 +2087,11 @@
   align-items: center;
   gap: 9px;
   flex-wrap: wrap;
-  font-size: 14px;
+  font-size: var(--ts-headline);
 }
 
 .ck-rec-ver {
-  font-size: 11px;
+  font-size: var(--ts-caption);
 }
 
 .ck-rec-actions {
@@ -2126,7 +2126,7 @@
   display: flex;
   flex-direction: column;
   gap: 5px;
-  font-size: 12.5px;
+  font-size: var(--ts-callout);
   color: var(--text-secondary);
   line-height: 1.7;
 }
@@ -2170,7 +2170,7 @@
   border-radius: var(--r-md);
   background: var(--bg-surface-2);
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--ts-footnote);
   font-family: var(--font-mono);
   cursor: pointer;
   /* hover / .active 实际改：border-color / background / color */
@@ -2193,7 +2193,7 @@
 
 .ck-frame-chip em {
   font-style: normal;
-  font-size: 10px;
+  font-size: var(--ts-micro);
   color: var(--text-tertiary);
 }
 
@@ -2257,7 +2257,7 @@
 }
 
 .ck-live-text {
-  font-size: 11.5px;
+  font-size: var(--ts-caption);
   color: var(--text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2308,7 +2308,7 @@
   line-height: normal;
   padding: 12px;
   text-align: center;
-  font-size: 12px;
+  font-size: var(--ts-footnote);
 }
 
 /* 悬停位置指示：小圆点 + 白描边，浅色画面上也看得清 */
@@ -2327,7 +2327,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  font-size: 12px;
+  font-size: var(--ts-footnote);
   min-height: 18px;
 }
 
@@ -2366,7 +2366,7 @@
   background: none;
   border: none;
   color: var(--text-tertiary);
-  font-size: 11.5px;
+  font-size: var(--ts-caption);
   line-height: 1;
   transition: color var(--t-fast);
 }
@@ -2510,13 +2510,13 @@
 }
 
 .custom-accent-hex {
-  font-size: 12.5px;
+  font-size: var(--ts-callout);
   color: var(--text-secondary);
   min-width: 68px;
 }
 
 .custom-accent-tip {
-  font-size: 12px;
+  font-size: var(--ts-footnote);
 }
 
 /* 常用色快选：一排小圆点，选中的那枚描一圈主色 */
@@ -2555,7 +2555,7 @@
 }
 
 .setting-line-label {
-  font-size: 13px;
+  font-size: var(--ts-body);
   color: var(--text-primary);
 }
 
@@ -2563,7 +2563,7 @@
  * 值必须跟 ui.css 的 .card-title 保持一致，否则和上面几张卡片的标题对不齐。
  * 只放在需要的标签上 —— .setting-line-label 本身不动。 */
 .setting-line-title {
-  font-size: 14px;
+  font-size: var(--ts-headline);
   font-weight: 600;
   letter-spacing: -0.01em;
 }
@@ -2572,7 +2572,7 @@
  * 规则有三重门槛，光靠一个开关名字说不清，必须补一行说明。 */
 .setting-note {
   margin: 10px 0 0;
-  font-size: 12px;
+  font-size: var(--ts-footnote);
   line-height: 1.6;
   color: var(--text-secondary);
 }
@@ -2584,7 +2584,7 @@
   background: none;
   padding: 3px 6px;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: var(--ts-footnote);
   color: var(--text-secondary);
   cursor: pointer;
 }
@@ -2658,7 +2658,7 @@
   border: 0;
   background: none;
   padding: 0 2px;
-  font-size: 12px;
+  font-size: var(--ts-footnote);
   color: var(--accent);
   cursor: pointer;
 }
@@ -2677,7 +2677,7 @@
 .ai-cfg-more > summary {
   cursor: pointer;
   padding: 8px 0;
-  font-size: 13px;
+  font-size: var(--ts-body);
   color: var(--text-secondary);
   user-select: none;
 }
@@ -2733,7 +2733,7 @@
 
 .ai-side-empty {
   margin: 14px 6px;
-  font-size: 12.5px;
+  font-size: var(--ts-callout);
   color: var(--text-tertiary);
   line-height: 1.6;
 }
@@ -2766,7 +2766,7 @@
 }
 
 .ai-session-title {
-  font-size: 13px;
+  font-size: var(--ts-body);
   color: var(--text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2778,7 +2778,7 @@
 }
 
 .ai-session-sub {
-  font-size: 11px;
+  font-size: var(--ts-caption);
   color: var(--text-tertiary);
 }
 
@@ -2856,7 +2856,7 @@
   max-width: min(760px, 88%);
   padding: 10px 12px;
   border-radius: var(--r-lg);
-  font-size: 13.5px;
+  font-size: var(--ts-body);
   line-height: 1.68;
   display: flex;
   flex-direction: column;
@@ -2907,7 +2907,7 @@
   border-radius: var(--r-full);
   background: var(--bg-surface);
   border: 1px solid var(--border);
-  font-size: 12px;
+  font-size: var(--ts-footnote);
   color: var(--text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2927,7 +2927,7 @@
 .ai-bubble-foot {
   display: flex;
   gap: 6px;
-  font-size: 11px;
+  font-size: var(--ts-caption);
   color: var(--text-tertiary);
 }
 
@@ -2945,7 +2945,7 @@
   border-radius: var(--r-md);
   background: var(--bg-surface);
   overflow: hidden;
-  font-size: 12px;
+  font-size: var(--ts-footnote);
 }
 
 /* 左边一条色条 = 这条命令的结果，扫一眼就能分辨成败 */
@@ -2976,7 +2976,7 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 10px;
+  font-size: var(--ts-micro);
   color: var(--text-tertiary);
   background: var(--bg-hover);
 }
@@ -2985,7 +2985,7 @@
   flex: 1;
   min-width: 0;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--ts-caption);
   color: var(--text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2997,7 +2997,7 @@
   padding: 0 6px;
   border: 1px solid var(--border);
   border-radius: var(--r-full);
-  font-size: 10.5px;
+  font-size: var(--ts-micro);
   color: var(--text-secondary);
 }
 
@@ -3018,20 +3018,20 @@
 
 .ai-step-ms {
   flex: none;
-  font-size: 10.5px;
+  font-size: var(--ts-micro);
   color: var(--text-tertiary);
 }
 
 .ai-step-reason {
   padding: 5px 8px 0;
-  font-size: 11.5px;
+  font-size: var(--ts-caption);
   line-height: 1.6;
   color: var(--text-secondary);
 }
 
 .ai-step-why {
   padding: 4px 8px 7px;
-  font-size: 11.5px;
+  font-size: var(--ts-caption);
   color: var(--warn);
 }
 
@@ -3051,7 +3051,7 @@
   padding: 2px 0;
   border: 0;
   background: none;
-  font-size: 11px;
+  font-size: var(--ts-caption);
   color: var(--text-tertiary);
   cursor: pointer;
 }
@@ -3070,7 +3070,7 @@
   border: 1px solid transparent;
   border-radius: var(--r-sm);
   background: none;
-  font-size: 11px;
+  font-size: var(--ts-caption);
   line-height: 16px;
   color: var(--text-tertiary);
   opacity: 0.72;
@@ -3110,7 +3110,7 @@
   background: var(--code-bg);
   color: var(--code-text);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--ts-caption);
   line-height: 1.55;
   white-space: pre;
 }
@@ -3131,7 +3131,7 @@
   border-radius: var(--r-full);
   background: transparent;
   color: var(--text-tertiary);
-  font-size: 11.5px;
+  font-size: var(--ts-caption);
   cursor: pointer;
   user-select: none;
 }
@@ -3178,7 +3178,7 @@
   border-radius: var(--r-md);
   background: var(--bg-surface);
   border: 1px solid var(--border);
-  font-size: 12px;
+  font-size: var(--ts-footnote);
   color: var(--text-secondary);
   max-width: 240px;
 }
@@ -3216,7 +3216,7 @@
   border: 0;
   background: none;
   padding: 0 2px;
-  font-size: 15px;
+  font-size: var(--ts-headline);
   line-height: 1;
   color: var(--text-tertiary);
   cursor: pointer;
@@ -3295,12 +3295,12 @@
 }
 
 .ai-status-text strong {
-  font-size: 13.5px;
+  font-size: var(--ts-body);
   font-weight: 600;
 }
 
 .ai-status-text span {
-  font-size: 12px;
+  font-size: var(--ts-footnote);
   color: var(--text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3344,7 +3344,7 @@
 .ai-report-pkg {
   flex: 1;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: var(--ts-callout);
   font-weight: 600;
   color: var(--text-primary);
   overflow: hidden;
@@ -3354,12 +3354,12 @@
 
 .ai-report-time {
   flex: none;
-  font-size: 11px;
+  font-size: var(--ts-caption);
   color: var(--text-tertiary);
 }
 
 .ai-report-sum {
-  font-size: 12px;
+  font-size: var(--ts-footnote);
   line-height: 1.5;
   color: var(--text-secondary);
   display: -webkit-box;
@@ -3369,7 +3369,7 @@
 }
 
 .ai-report-dev {
-  font-size: 11px;
+  font-size: var(--ts-caption);
   color: var(--text-tertiary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3425,12 +3425,12 @@
 }
 
 .ai-report-meta span {
-  font-size: 11.5px;
+  font-size: var(--ts-caption);
   color: var(--text-tertiary);
 }
 
 .ai-report-meta strong {
-  font-size: 13px;
+  font-size: var(--ts-body);
   font-weight: 600;
   color: var(--text-primary);
   overflow-wrap: anywhere;
@@ -3443,20 +3443,20 @@
 /* ---------------- 极简 Markdown ---------------- */
 
 .ai-md {
-  font-size: 13px;
+  font-size: var(--ts-body);
   line-height: 1.72;
   color: var(--text-primary);
   overflow-wrap: anywhere;
 }
 
 .ai-md h2 {
-  font-size: 15.5px;
+  font-size: var(--ts-headline);
   font-weight: 650;
   margin: 4px 0 8px;
 }
 
 .ai-md h3 {
-  font-size: 14px;
+  font-size: var(--ts-headline);
   font-weight: 640;
   margin: 12px 0 6px;
   padding-left: 8px;
@@ -3464,7 +3464,7 @@
 }
 
 .ai-md h4 {
-  font-size: 13px;
+  font-size: var(--ts-body);
   font-weight: 620;
   margin: 10px 0 4px;
 }
@@ -3503,7 +3503,7 @@
 
 .ai-md code {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--ts-footnote);
   padding: 1px 5px;
   border-radius: var(--r-sm);
   background: var(--bg-hover);
@@ -3517,7 +3517,7 @@
   background: var(--code-bg);
   color: var(--code-text);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--ts-caption);
   line-height: 1.6;
   overflow-x: auto;
   max-height: 360px;
@@ -3554,7 +3554,7 @@
   border-radius: var(--r-sm);
   background: none;
   color: var(--text-tertiary);
-  font-size: 11px;
+  font-size: var(--ts-caption);
   line-height: 1.5;
   cursor: pointer;
 }
@@ -3600,7 +3600,7 @@
   border: 1px dashed var(--accent-border);
   background: var(--bg-surface);
   color: var(--accent);
-  font-size: 12.5px;
+  font-size: var(--ts-callout);
   pointer-events: none; /* 不然它会吃掉 drop 事件、导致松手没反应 */
 }
 
@@ -3645,7 +3645,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 14px;
+  font-size: var(--ts-headline);
 }
 
 .ai-export-x {
@@ -3674,12 +3674,12 @@
   margin: 0;
   padding: 10px 0;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--ts-body);
 }
 
 .ai-export-name {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--ts-footnote);
   color: var(--text-secondary);
   display: flex;
   flex-wrap: wrap;
@@ -3689,7 +3689,7 @@
 
 .ai-export-name code {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--ts-caption);
   padding: 1px 6px;
   border-radius: var(--r-sm);
   background: var(--bg-hover);
@@ -3705,12 +3705,12 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--ts-footnote);
 }
 
 .ai-export-path {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--ts-caption);
   overflow-wrap: anywhere;
 }
 
@@ -3724,7 +3724,7 @@
   background: none;
   padding: 0;
   color: var(--accent);
-  font-size: 12px;
+  font-size: var(--ts-footnote);
   cursor: pointer;
   text-decoration: underline;
 }
@@ -3795,7 +3795,7 @@
 }
 
 .ai-art-name {
-  font-size: 12.5px;
+  font-size: var(--ts-callout);
   color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -3803,7 +3803,7 @@
 }
 
 .ai-art-sub {
-  font-size: 11px;
+  font-size: var(--ts-caption);
   color: var(--text-tertiary);
   white-space: nowrap;
   overflow: hidden;
@@ -3817,7 +3817,7 @@
   border-radius: var(--r-sm);
   background: none;
   color: var(--text-secondary);
-  font-size: 11.5px;
+  font-size: var(--ts-caption);
   cursor: pointer;
 }
 
@@ -3847,7 +3847,7 @@
 
 .ai-out-group {
   margin: 8px 0 0;
-  font-size: 11px;
+  font-size: var(--ts-caption);
   color: var(--text-tertiary);
 }
 
@@ -3865,7 +3865,7 @@
 
 .ai-out-tip {
   margin: 0;
-  font-size: 11.5px;
+  font-size: var(--ts-caption);
   color: var(--text-tertiary);
   line-height: 1.6;
 }
@@ -3881,7 +3881,7 @@
 .ai-md-table {
   border-collapse: collapse;
   width: 100%;
-  font-size: 12.5px;
+  font-size: var(--ts-callout);
 }
 
 .ai-md-table th,
@@ -3933,7 +3933,7 @@
   border-radius: var(--r-sm);
   background: var(--bg-surface);
   color: var(--text-primary);
-  font-size: 12.5px;
+  font-size: var(--ts-callout);
   text-align: left;
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s;
@@ -3984,7 +3984,7 @@
   align-items: center;
   gap: 10px;
   padding: 7px 10px;
-  font-size: 12.5px;
+  font-size: var(--ts-callout);
   border-bottom: 1px solid var(--border);
   cursor: default;
   user-select: none;
@@ -4022,7 +4022,7 @@
 
 .devfs-tag {
   flex: none;
-  font-size: 10.5px;
+  font-size: var(--ts-micro);
   line-height: 15px;
   padding: 0 3px;
   border: 1px solid var(--border);
@@ -4069,7 +4069,7 @@
   align-items: center;
   gap: 10px;
   padding: 6px 10px;
-  font-size: 11px;
+  font-size: var(--ts-caption);
   color: var(--text-tertiary);
   border-bottom: 1px solid var(--border);
 }
@@ -4090,7 +4090,7 @@
 }
 
 .perf-label {
-  font-size: 12px;
+  font-size: var(--ts-footnote);
   color: var(--text-secondary);
   margin-bottom: 2px;
 }
@@ -4102,14 +4102,14 @@
 }
 
 .spark-v {
-  font-size: 22px;
+  font-size: var(--ts-large-title);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
 }
 
 .spark-v em {
-  font-size: 12px;
+  font-size: var(--ts-footnote);
   font-style: normal;
   font-weight: 400;
   color: var(--text-tertiary);
@@ -4122,7 +4122,7 @@
 }
 
 .perf-sub {
-  font-size: 11.5px;
+  font-size: var(--ts-caption);
   color: var(--text-tertiary);
   margin-top: 6px;
 }
@@ -4139,7 +4139,7 @@
 }
 
 .batch-count {
-  font-size: 12px;
+  font-size: var(--ts-footnote);
   font-weight: 600;
   color: var(--accent);
   white-space: nowrap;
@@ -4226,7 +4226,7 @@
   border: 0;
   background: transparent;
   text-align: left;
-  font-size: 12px;
+  font-size: var(--ts-footnote);
   cursor: pointer;
 }
 
@@ -4244,7 +4244,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: var(--ts-caption);
   color: var(--text-tertiary);
 }
 
@@ -4272,7 +4272,7 @@
   text-transform: none;
   letter-spacing: 0;
   font-family: var(--mono, ui-monospace, monospace);
-  font-size: 11px;
+  font-size: var(--ts-caption);
 }
 
 .insp-props {

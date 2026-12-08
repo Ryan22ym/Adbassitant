@@ -454,7 +454,7 @@ body,
 
 body {
   font-family: var(--font-sans);
-  font-size: 13.5px;
+  font-size: var(--ts-body);
   line-height: 1.6;
   color: var(--text-primary);
   background: var(--bg-app);
@@ -516,7 +516,7 @@ textarea {
 
 .mono {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--ts-footnote);
 }
 
 /* 动画 */

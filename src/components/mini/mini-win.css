@@ -66,7 +66,7 @@ html[data-win='mini-win'] #root {
 }
 
 .miniwin-title {
-  font-size: 12.5px;
+  font-size: var(--ts-callout);
   font-weight: 600;
   color: var(--text-primary);
   white-space: nowrap;

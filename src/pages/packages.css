@@ -29,7 +29,7 @@
 
 .pkg-root .input {
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--ts-callout);
 }
 
 .pkg-root-ops {
@@ -60,7 +60,7 @@
 .pkg-filter-label {
   flex: none;
   width: 34px;
-  font-size: 12px;
+  font-size: var(--ts-footnote);
   color: var(--text-tertiary);
 }
 
@@ -78,7 +78,7 @@
   border-radius: var(--r-full);
   background: var(--bg-surface);
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--ts-footnote);
   line-height: 1;
   /* hover / .on 改 border-color / background / color / font-weight，:disabled 改 opacity */
   transition:
@@ -103,7 +103,7 @@
 
 .pkg-chip em {
   font-style: normal;
-  font-size: 11px;
+  font-size: var(--ts-caption);
   color: var(--text-tertiary);
 }
 
@@ -115,11 +115,11 @@
   flex: 1;
   min-width: 140px;
   height: 26px !important;
-  font-size: 12px;
+  font-size: var(--ts-footnote);
 }
 
 .pkg-hint {
-  font-size: 12px;
+  font-size: var(--ts-footnote);
   margin: 0;
 }
 
@@ -137,7 +137,7 @@
   gap: 8px;
   padding: 28px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--ts-body);
 }
 
 .pkg-list {
@@ -155,14 +155,14 @@
   gap: 10px;
   padding: 8px 14px;
   background: var(--bg-surface-2);
-  font-size: 12.5px;
+  font-size: var(--ts-callout);
   position: sticky;
   top: 0;
   z-index: 1;
 }
 
 .pkg-group-head strong {
-  font-size: 13px;
+  font-size: var(--ts-body);
 }
 
 .pkg-row {
@@ -190,7 +190,7 @@
 }
 
 .pkg-row-name {
-  font-size: 13px;
+  font-size: var(--ts-body);
   color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -198,7 +198,7 @@
 }
 
 .pkg-row-meta {
-  font-size: 11px;
+  font-size: var(--ts-caption);
   color: var(--text-tertiary);
   white-space: nowrap;
   overflow: hidden;
@@ -212,7 +212,7 @@
   justify-content: flex-end;
   gap: 6px;
   flex: 0 1 auto;
-  font-size: 11.5px;
+  font-size: var(--ts-caption);
 }
 
 /* 行内的三个动作：安装 / 改标签 / 定位 · 复制路径 */
@@ -230,7 +230,7 @@
   height: 22px;
   padding: 0 8px;
   border-radius: var(--r-sm);
-  font-size: 11.5px;
+  font-size: var(--ts-caption);
   color: var(--text-secondary);
   /* hover / .on 实际改：background / color */
   transition:
@@ -275,13 +275,13 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--ts-footnote);
 }
 
 .pkg-edit-ver {
   width: 140px;
   height: 26px !important;
-  font-size: 12px;
+  font-size: var(--ts-footnote);
 }
 
 .pkg-chip:disabled {
@@ -308,5 +308,5 @@
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  font-size: 12.5px;
+  font-size: var(--ts-callout);
 }
