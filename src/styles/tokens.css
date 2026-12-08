@@ -1,0 +1,267 @@
+/* ==================================================================
+   设计 Token 地基（UI 2.0 · Step 1）
+   ------------------------------------------------------------------
+   三层结构：
+     L1 原始色（Primitive）  —— 无业务含义，每色 50–900 十档
+     L2 语义色（Semantic）   —— 按用途命名，浅色 / 深色成对给出
+     L3 组件 token（Component）—— 映射到 L2，供具体组件消费
+
+   ⚠️ 底线规则（改之前先读）：
+   1) 本文件在 main.tsx 中于 global.css **之前**引入。它只新增变量，
+      **不覆盖 global.css 里任何已有变量名** —— Step 1 的目标是视觉零变化。
+   2) 🔴 L2 表里有 5 个名字（--accent / --accent-hover / --success /
+      --warn / --danger）与 global.css 的旧变量**同名**。若在这里再定义一次，
+      global.css 的 `:root { --accent: var(--accent) }` 别名化就会变成自引用，
+      整条 var() 链失效、全站掉色。所以这 5 个**故意不在本文件定义**，
+      仍由 global.css 独家持有（值与 L2 表一致），Step 2 消费端迁移时
+      直接用 var(--accent) 即可，不需要额外别名。
+   3) 字号 / 间距 / 图标线宽 / --r-xs / --r-xl / --t-press / --t-slow /
+      --shadow-none / --shadow-focus 本阶段**只定义不消费**，
+      消费在 Step 2 / Step 3。
+   4) 🔴 --t-fast / --t-base **保持 global.css 的现值**（0.12s / 0.2s ease）。
+      换成 cubic-bezier 会改掉全站 100+ 处已有过渡的缓动手感，
+      与「视觉零变化」冲突，留到 Step 2 与过渡属性收敛一起处理。
+   ================================================================== */
+
+/* ==================================================================
+   L1 · 原始色（Primitive）
+   每色 50–900 十档，仅作调色板，不带业务语义。
+   ================================================================== */
+:root {
+  /* blue */
+  --blue-50: #eff6ff;
+  --blue-100: #dbeafe;
+  --blue-200: #bfdbfe;
+  --blue-300: #93c5fd;
+  --blue-400: #60a5fa;
+  --blue-500: #3b82f6;
+  --blue-600: #2563eb;
+  --blue-700: #1d4ed8;
+  --blue-800: #1e40af;
+  --blue-900: #1e3a8a;
+
+  /* gray */
+  --gray-50: #f9fafb;
+  --gray-100: #f3f4f6;
+  --gray-200: #e5e7eb;
+  --gray-300: #d1d5db;
+  --gray-400: #9ca3af;
+  --gray-500: #6b7280;
+  --gray-600: #4b5563;
+  --gray-700: #374151;
+  --gray-800: #1f2937;
+  --gray-900: #111827;
+
+  /* green */
+  --green-50: #f0fdf4;
+  --green-100: #dcfce7;
+  --green-200: #bbf7d0;
+  --green-300: #86efac;
+  --green-400: #4ade80;
+  --green-500: #22c55e;
+  --green-600: #16a34a;
+  --green-700: #15803d;
+  --green-800: #166534;
+  --green-900: #14532d;
+
+  /* amber */
+  --amber-50: #fffbeb;
+  --amber-100: #fef3c7;
+  --amber-200: #fde68a;
+  --amber-300: #fcd34d;
+  --amber-400: #fbbf24;
+  --amber-500: #f59e0b;
+  --amber-600: #d97706;
+  --amber-700: #b45309;
+  --amber-800: #92400e;
+  --amber-900: #78350f;
+
+  /* red */
+  --red-50: #fef2f2;
+  --red-100: #fee2e2;
+  --red-200: #fecaca;
+  --red-300: #fca5a5;
+  --red-400: #f87171;
+  --red-500: #ef4444;
+  --red-600: #dc2626;
+  --red-700: #b91c1c;
+  --red-800: #991b1b;
+  --red-900: #7f1d1d;
+
+  /* pink */
+  --pink-50: #fdf2f8;
+  --pink-100: #fce7f3;
+  --pink-200: #fbcfe8;
+  --pink-300: #f9a8d4;
+  --pink-400: #f472b6;
+  --pink-500: #ec4899;
+  --pink-600: #db2777;
+  --pink-700: #be185d;
+  --pink-800: #9d174d;
+  --pink-900: #831843;
+
+  /* teal */
+  --teal-50: #f0fdfa;
+  --teal-100: #ccfbf1;
+  --teal-200: #99f6e4;
+  --teal-300: #5eead4;
+  --teal-400: #2dd4bf;
+  --teal-500: #14b8a6;
+  --teal-600: #0d9488;
+  --teal-700: #0f766e;
+  --teal-800: #115e59;
+  --teal-900: #134e4a;
+}
+
+/* ==================================================================
+   L2 · 语义色（Semantic）—— 浅色
+   命名对齐 Apple HIG 的 label / background / fill / separator 体系。
+   浅色为默认，深色在下方 [data-theme='dark'] 覆盖。
+   （--accent / --accent-hover / --success / --warn / --danger 见文件头第 2 条）
+   ================================================================== */
+:root {
+  /* 文本 */
+  --label-primary: #1a1d29;
+  --label-secondary: #5a6275;
+  --label-tertiary: #8a92a6;
+  --label-quaternary: #b3b9c8;
+  --label-placeholder: #a8afbe;
+
+  /* 背景 */
+  --bg-primary: #f5f8fe;
+  --bg-secondary: #ffffff;
+  --bg-tertiary: #f9fbff;
+  --bg-grouped-primary: #f5f8fe;
+  --bg-grouped-secondary: #ffffff;
+  --bg-grouped-tertiary: #f9fbff;
+
+  /* 填充（半透明，透出底色） */
+  --fill-primary: rgba(26, 29, 41, 0.12);
+  --fill-secondary: rgba(26, 29, 41, 0.08);
+  --fill-tertiary: rgba(26, 29, 41, 0.05);
+  --fill-quaternary: rgba(26, 29, 41, 0.03);
+
+  /* 分隔线 */
+  --separator: rgba(26, 29, 41, 0.1);
+  --separator-opaque: #dfe4f4;
+
+  /* 强调色衍生 */
+  --accent-fill: #e7ecfc;
+
+  /* 焦点环 */
+  --focus-ring: #3b6ae1;
+}
+
+/* ==================================================================
+   L2 · 语义色（Semantic）—— 深色
+   ================================================================== */
+[data-theme='dark'] {
+  --label-primary: #e8ebf4;
+  --label-secondary: #98a2b8;
+  --label-tertiary: #6b7793;
+  --label-quaternary: #4a5266;
+  --label-placeholder: #5c667c;
+
+  --bg-primary: #161b28;
+  --bg-secondary: #1d2332;
+  --bg-tertiary: #222939;
+  --bg-grouped-primary: #12161f;
+  --bg-grouped-secondary: #1d2332;
+  --bg-grouped-tertiary: #222939;
+
+  --fill-primary: rgba(232, 235, 244, 0.14);
+  --fill-secondary: rgba(232, 235, 244, 0.09);
+  --fill-tertiary: rgba(232, 235, 244, 0.06);
+  --fill-quaternary: rgba(232, 235, 244, 0.035);
+
+  --separator: rgba(232, 235, 244, 0.1);
+  --separator-opaque: #29303f;
+
+  --accent-fill: #1b2440;
+
+  --focus-ring: #6b8cf0;
+}
+
+/* ==================================================================
+   L3 · 组件 token（Component）
+   映射到 L2，供具体组件消费。Step 1 只定义，Step 2 逐步迁移消费点。
+   ================================================================== */
+:root {
+  --btn-primary-bg: var(--accent);
+  --btn-primary-bg-hover: var(--accent-hover);
+  --btn-primary-bg-active: color-mix(in srgb, var(--accent) 88%, #000);
+  --btn-primary-label: #ffffff;
+  --btn-default-bg: var(--bg-secondary);
+  --btn-default-border: var(--separator-opaque);
+  --input-bg: var(--bg-secondary);
+  --input-border: var(--separator-opaque);
+  --input-border-focus: var(--accent);
+  --card-bg: var(--bg-secondary);
+  --card-border: var(--separator);
+  --card-radius: var(--r-lg);
+  --row-h: 36px;
+  --row-h-compact: 28px;
+}
+
+/* ==================================================================
+   字号阶梯（8 档）—— 只定义不消费，Step 2 批量替换 284 处
+   配套行高 / 字重 / 字距一并给出，替换时同行补 line-height。
+   ================================================================== */
+:root {
+  /*            font-size  line-height  weight  letter-spacing */
+  --ts-large-title: 22px; /* 28px  500  -0.02em  */
+  --ts-title: 17px; /*       22px  500  -0.015em */
+  --ts-headline: 14px; /*    19px  500  -0.01em  */
+  --ts-body: 13px; /*        19px  400  0        */
+  --ts-callout: 12.5px; /*   17px  400  0        */
+  --ts-footnote: 12px; /*    16px  400  0        */
+  --ts-caption: 11px; /*     14px  400  0.005em  */
+  --ts-micro: 10px; /*       13px  400  0.01em   */
+}
+
+/* ==================================================================
+   间距（8 档，4px 栅格）—— 只定义不消费，Step 2 栅格化 668 处
+   ================================================================== */
+:root {
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-7: 32px;
+  --sp-8: 40px;
+}
+
+/* ==================================================================
+   圆角补充（xs / xl 新增；sm / md / lg / full 沿用 global.css 现值）
+   ================================================================== */
+:root {
+  --r-xs: 4px; /* 徽章、小标签 */
+  --r-xl: 18px; /* 弹层、大卡片 */
+}
+
+/* ==================================================================
+   阴影补充（sm / md / lg 沿用 global.css 现值）
+   ================================================================== */
+:root {
+  --shadow-none: none;
+  --shadow-focus: 0 0 0 3px var(--accent-fill);
+}
+
+/* ==================================================================
+   动效补充（fast / base 保持 global.css 现值，见文件头第 4 条）
+   ================================================================== */
+:root {
+  --t-press: 80ms cubic-bezier(0.4, 0, 0.2, 1);
+  --t-slow: 320ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ==================================================================
+   图标线宽（3 档）—— 只定义不消费，Step 3 做光学尺寸分级
+   ================================================================== */
+:root {
+  --icon-stroke-lg: 1.6; /* ≥17px 容器 */
+  --icon-stroke-md: 1.75; /* 14–16px 容器 */
+  --icon-stroke-sm: 1.9; /* ≤13px 容器 */
+}

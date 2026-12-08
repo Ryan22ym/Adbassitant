@@ -5,6 +5,15 @@ import App from './App';
 import MirrorBar from './components/MirrorBar';
 import MirrorSplash from './components/MirrorSplash';
 import MiniWinApp from './components/mini/MiniWinApp';
+/*
+ * 设计 token 层（UI 2.0 · Step 1）：必须排在 global.css 之前。
+ * 它只新增变量、不覆盖 global.css 里的任何已有变量名，所以加载顺序
+ * 理论上不影响结果；放前面是为了「先定义 token，再由 global.css 消费」的阅读顺序。
+ * 注意它排在最前面，因此**不能**在这里定义与 global.css 同名的变量
+ * （--accent / --success / --warn / --danger / --accent-hover），否则后面的
+ * 别名化会自引用失效 —— 详见 tokens.css 文件头第 2 条。
+ */
+import './styles/tokens.css';
 import './styles/global.css';
 import './pages/pages.css';
 /*

@@ -24,7 +24,11 @@
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
-  transition: all var(--t-fast);
+  /* hover 实际改：border-color / background / color */
+  transition:
+    background-color var(--t-fast),
+    border-color var(--t-fast),
+    color var(--t-fast);
 }
 
 .qa-chip:hover:not(:disabled) {
@@ -89,7 +93,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: all var(--t-fast);
+  /* hover / .on 实际改：border-color / background / color */
+  transition:
+    background-color var(--t-fast),
+    border-color var(--t-fast),
+    color var(--t-fast);
 }
 
 .qa-more svg {
@@ -447,7 +455,11 @@
   background: var(--bg-surface);
   color: var(--text-secondary);
   font-size: 12.5px;
-  transition: all var(--t-fast);
+  /* hover 实际改：border-color / background / color */
+  transition:
+    background-color var(--t-fast),
+    border-color var(--t-fast),
+    color var(--t-fast);
 }
 
 .qa-add-btn:hover:not(:disabled) {

@@ -20,7 +20,10 @@
   font-size: 13px;
   font-weight: 500;
   color: var(--text-secondary);
-  transition: all var(--t-fast);
+  /* hover / .active 实际改：background / color */
+  transition:
+    background-color var(--t-fast),
+    color var(--t-fast);
   white-space: nowrap;
 }
 
@@ -368,7 +371,10 @@
   border-radius: var(--r-md);
   background: var(--bg-surface-2);
   text-align: left;
-  transition: all var(--t-fast);
+  /* hover 实际改：border-color / background */
+  transition:
+    background-color var(--t-fast),
+    border-color var(--t-fast);
 }
 
 .quick-item:hover:not(:disabled) {
@@ -559,7 +565,11 @@
   background: var(--bg-surface);
   color: var(--text-secondary);
   font-size: 12px;
-  transition: all var(--t-fast);
+  /* hover / .on 实际改：border-color / background / color */
+  transition:
+    background-color var(--t-fast),
+    border-color var(--t-fast),
+    color var(--t-fast);
   white-space: nowrap;
 }
 
@@ -1151,7 +1161,10 @@
   border-radius: var(--r-md);
   background: var(--bg-surface-2);
   cursor: pointer;
-  transition: all var(--t-fast);
+  /* hover / .active 实际改：border-color / background */
+  transition:
+    background-color var(--t-fast),
+    border-color var(--t-fast);
 }
 
 .wn-preset:hover {
@@ -1678,7 +1691,14 @@
 
 .update-ready {
   border: 1px solid var(--border);
-  border-radius: var(--radius, 10px);
+  /*
+   * 原本引用了一个 global.css 里根本没定义的圆角变量（靠浏览器 fallback 生效，
+   * 一直靠浏览器 fallback 生效（**实际渲染 10px**）。
+   * 🔴 Step 1 只清悬空引用、要求视觉零变化，所以这里先落成裸值 10px —— 像素不变。
+   *    不能直接换 --r-md(9px) 或 --r-lg(13px)，那都会改圆角。
+   *    Step 2 §5.2.4 统一圆角时（允许视觉变化）再收进 token。
+   */
+  border-radius: 10px;
   padding: 10px 12px;
   background: var(--surface-2, rgba(127, 127, 127, 0.06));
   display: flex;
@@ -1982,7 +2002,10 @@
   border-radius: var(--r-md);
   background: var(--bg-surface-2);
   cursor: pointer;
-  transition: all var(--t-fast);
+  /* hover / .active 实际改：border-color / background */
+  transition:
+    background-color var(--t-fast),
+    border-color var(--t-fast);
 }
 
 .ck-script:hover {
@@ -2150,7 +2173,11 @@
   font-size: 12px;
   font-family: var(--font-mono);
   cursor: pointer;
-  transition: all var(--t-fast);
+  /* hover / .active 实际改：border-color / background / color */
+  transition:
+    background-color var(--t-fast),
+    border-color var(--t-fast),
+    color var(--t-fast);
 }
 
 .ck-frame-chip:hover {
@@ -3903,7 +3930,7 @@
   width: 100%;
   padding: 8px 10px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--r-sm);
   background: var(--bg-surface);
   color: var(--text-primary);
   font-size: 12.5px;

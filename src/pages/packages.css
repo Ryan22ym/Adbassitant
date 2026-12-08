@@ -80,7 +80,13 @@
   color: var(--text-secondary);
   font-size: 12px;
   line-height: 1;
-  transition: all var(--t-fast);
+  /* hover / .on 改 border-color / background / color / font-weight，:disabled 改 opacity */
+  transition:
+    background-color var(--t-fast),
+    border-color var(--t-fast),
+    color var(--t-fast),
+    font-weight var(--t-fast),
+    opacity var(--t-fast);
 }
 
 .pkg-chip:hover {
@@ -226,7 +232,10 @@
   border-radius: var(--r-sm);
   font-size: 11.5px;
   color: var(--text-secondary);
-  transition: all var(--t-fast);
+  /* hover / .on 实际改：background / color */
+  transition:
+    background-color var(--t-fast),
+    color var(--t-fast);
 }
 
 .pkg-op:hover {

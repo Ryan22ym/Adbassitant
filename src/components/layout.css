@@ -678,7 +678,10 @@
   align-items: center;
   justify-content: center;
   color: var(--text-secondary);
-  transition: all var(--t-fast);
+  /* 只过渡 hover 实际改的两个属性：background / color */
+  transition:
+    background-color var(--t-fast),
+    color var(--t-fast);
   flex: none;
 }
 

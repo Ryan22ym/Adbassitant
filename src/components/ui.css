@@ -2,6 +2,23 @@
    基础组件样式
    ================================================================== */
 
+/* ---------------- 键盘焦点环全局兜底（UI 2.0 · Step 1）----------------
+   用 :where() 把特异度压到 0：只给「本来没有任何 focus 样式」的元素补焦点环，
+   绝不覆盖任何已有规则（下面 .card-head-toggle、pages.css 的 .device-row /
+   .app-row、mirror-bar.css 的 .mbar-btn 都自带各自的 focus-visible，仍由它们自己管）。
+
+   🔴 计划书 §4.2.5 的示例里还有一行 `border-radius: inherit`，
+      这里**故意删掉**：那行会把元素自身的圆角改成父级的（按钮本来是 9px，
+      会变成父容器的大圆角），属于视觉破坏。Chromium 的 outline 本来就会
+      自动跟随元素自己的 border-radius，不需要这行。
+
+   颜色走 tokens.css 的 --focus-ring（浅 #3b6ae1 / 深 #6b8cf0）。
+   ------------------------------------------------------------------ */
+:where(a, button, input, select, textarea, [tabindex]:not([tabindex='-1'])):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 /* ---------------- Button ---------------- */
 
 .btn {
@@ -13,7 +30,23 @@
   font-weight: 500;
   white-space: nowrap;
   border: 1px solid transparent;
-  transition: all var(--t-fast);
+  /*
+   * 原本是 `transition` 简写形式（UI 2.0 · Step 1 清零）。
+   * 🔴 计划书 §4.2.6 只列了 background-color / transform / opacity 三个属性，
+   *    但 .btn 实际会在状态间变化的还有：border-color（default:hover）、
+   *    color（ghost:hover）、filter（danger/success:hover）。只写那三个会让
+   *    这几处 hover 从「渐变」变成「瞬切」—— 静态截图一样，但手感变了。
+   *    所以这里按「只写实际变化的属性」的原则补全（计划书 §4.2.7 同一原则）。
+   *    transform 是新增的：给下面 :active 的按压缩放做过渡。
+   *    --t-fast 保持 global.css 现值（0.12s ease），本阶段不换缓动曲线。
+   */
+  transition:
+    background-color var(--t-fast),
+    border-color var(--t-fast),
+    color var(--t-fast),
+    filter var(--t-fast),
+    opacity var(--t-fast),
+    transform var(--t-press);
   line-height: 1.4;
 }
 
@@ -45,6 +78,14 @@
 .btn-primary:hover:not(:disabled) {
   background: var(--accent-hover);
 }
+.btn-primary:active:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 88%, #000);
+  transform: scale(0.98);
+}
+.btn-primary:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
 
 .btn-default {
   background: var(--bg-surface);
@@ -56,6 +97,14 @@
   background: var(--bg-hover);
   border-color: var(--text-tertiary);
 }
+.btn-default:active:not(:disabled) {
+  background: var(--bg-active);
+  transform: scale(0.98);
+}
+.btn-default:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
 
 .btn-ghost {
   background: transparent;
@@ -65,6 +114,15 @@
   background: var(--bg-hover);
   color: var(--text-primary);
 }
+/* ghost 没有实体底色，按压用 L2 的 --fill-primary 垫一层，比 hover 再深一点 */
+.btn-ghost:active:not(:disabled) {
+  background: var(--fill-primary);
+  transform: scale(0.98);
+}
+.btn-ghost:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
 
 .btn-danger {
   background: var(--danger);
@@ -73,6 +131,15 @@
 .btn-danger:hover:not(:disabled) {
   filter: brightness(1.08);
 }
+/* danger / success 的底色来自主题变量，用 filter 压暗最稳（不依赖具体色值） */
+.btn-danger:active:not(:disabled) {
+  filter: brightness(0.88);
+  transform: scale(0.98);
+}
+.btn-danger:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
 
 .btn-success {
   background: var(--success);
@@ -80,6 +147,14 @@
 }
 .btn-success:hover:not(:disabled) {
   filter: brightness(1.08);
+}
+.btn-success:active:not(:disabled) {
+  filter: brightness(0.88);
+  transform: scale(0.98);
+}
+.btn-success:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .spinner {
@@ -339,7 +414,11 @@
   font-size: 12.5px;
   font-weight: 500;
   color: var(--text-secondary);
-  transition: all var(--t-fast);
+  /* 只过渡实际变化的属性：hover 改 color，.active 改 background / color / box-shadow */
+  transition:
+    background-color var(--t-fast),
+    color var(--t-fast),
+    box-shadow var(--t-fast);
   white-space: nowrap;
 }
 
