@@ -415,19 +415,25 @@
 
 .mv-log-line.lv-e,
 .mv-log-line.lv-f {
-  color: #f87171;
+  color: var(--red-400);
 }
 
 .mv-log-line.lv-w {
-  color: #fbbf24;
+  color: var(--amber-400);
 }
 
 .mv-log-line.lv-i {
-  color: #9ec5fe;
+  /*
+   * 日志级别色原先是 5 个手调字面量，与 L1 色板不重合。
+   * 归到 L1 同色系档位（info=blue-300 / debug=gray-400 / cmd=gray-500），
+   * 像素会有小幅偏移（色差 11 / 3.5 / 38.8），换取「日志色也归色板管」。
+   * 这几个色只出现在浮动小窗的日志视图里，不影响主界面。
+   */
+  color: var(--blue-300);
 }
 
 .mv-log-line.lv-d {
-  color: #9aa5b1;
+  color: var(--gray-400);
 }
 
 /*
@@ -522,7 +528,7 @@
 }
 
 .mv-cmd-code {
-  color: #7f8899;
+  color: var(--gray-500);
   font-size: var(--ts-micro);
 }
 

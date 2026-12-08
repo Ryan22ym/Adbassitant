@@ -182,7 +182,14 @@
   --btn-primary-bg: var(--accent);
   --btn-primary-bg-hover: var(--accent-hover);
   --btn-primary-bg-active: color-mix(in srgb, var(--accent) 88%, #000);
-  --btn-primary-label: var(--text-inverse);
+  /*
+   * 🔴 饱和填充上的文字**必须恒为白**，不能用 --text-inverse：
+   * --text-inverse 在深色模式下是 #16181d（深色），而 --accent / --danger /
+   * --success 在深色下是亮色（#6b8cf0 / #f2555a / #34d058），
+   * 拿深字压亮底会掉对比度。按钮白字是跨主题的固定约定，故用字面量。
+   */
+  --btn-primary-label: #ffffff;
+  --label-on-fill: #ffffff;
   --btn-default-bg: var(--bg-secondary);
   --btn-default-border: var(--separator-opaque);
   --input-bg: var(--bg-secondary);

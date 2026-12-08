@@ -20,6 +20,7 @@
 }
 
 :root[data-win='mirror-splash'] body {
+  /* 与投屏功能栏同理：常驻深色独立浮窗，故意不走主题体系，保留固定浅色 */
   color: #f4f6fb;
   transition: none;
   /* 提示牌不接收任何交互，光标保持箭头 */

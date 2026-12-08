@@ -299,7 +299,7 @@
   padding: 1px 6px;
   border-radius: var(--r-full);
   background: var(--accent);
-  color: #fff;
+  color: var(--label-on-fill);
   flex: none;
 }
 
@@ -320,7 +320,8 @@
   font-weight: 700;
   line-height: 1.4;
   letter-spacing: 0.02em;
-  color: var(--danger, #e24b4a);
+  /* --danger 在 global.css 与全部主题里都有定义，原来的 fallback 永远不会生效，去掉 */
+  color: var(--danger);
 }
 
 /*
@@ -337,8 +338,8 @@
   width: 8px;
   height: 8px;
   border-radius: var(--r-full);
-  background: var(--danger, #e24b4a);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger, #e24b4a) 16%, transparent);
+  background: var(--danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 16%, transparent);
 }
 
 /* 收起态没有文字可依附，红点改压在图标右上角（与 .nav-count 同一套做法） */

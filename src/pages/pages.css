@@ -417,7 +417,11 @@
 }
 
 .stderr-text {
-  color: #f0a05a;
+  /*
+   * stderr 日志文字：语义上是「警告」，走 --warn（各主题自带深浅两档）。
+   * 原值 #f0a05a 是明日方舟深色主题的 --warn，苍穹下会偏亮，改用变量后 10 套主题各自协调。
+   */
+  color: var(--warn);
 }
 
 /* ---------------- 日志页 ---------------- */
@@ -1665,7 +1669,7 @@
   font-weight: 700;
   line-height: 1.5;
   letter-spacing: 0.02em;
-  color: var(--danger, #e24b4a);
+  color: var(--danger);
 }
 
 .update-note {
@@ -4190,6 +4194,11 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   overflow: hidden;
+  /*
+   * UI 检查器截图的衬底：故意固定近黑，不跟主题走。
+   * 截图本身可能是浅色也可能是深色界面，衬底统一压成近黑才能让截图边缘可辨。
+   * 属于「内容画布」而非「界面 chrome」，故保留字面量（见 §5.2.2 验收说明）。
+   */
   background: #0b0b0d;
   max-height: 520px;
 }

@@ -21,6 +21,12 @@
 }
 
 :root[data-win='mirror-bar'] body {
+  /*
+   * 🔴 投屏功能栏是**常驻深色的独立浮窗**，故意不走主题体系：
+   * 它叠在投屏画面上，底色透明、字必须恒为浅色；跟着主题切浅色会看不清。
+   * 所以这里保留固定色板，不改成 --label-* 语义色。
+   * （与 Step 1 里 .mbar-btn 焦点环保留 rgba(120,170,255,.9) 是同一个决定。）
+   */
   color: #f4f6fb;
   transition: none;
 }
@@ -91,7 +97,7 @@
 .mbar[data-pinned='1'] .mbar-btn[data-mbar-pin='1'] {
   background: rgba(58, 118, 240, 0.94);
   border-color: rgba(150, 190, 255, 0.55);
-  color: #fff;
+  color: var(--label-on-fill);
 }
 
 .mbar[data-pinned='1'] .mbar-btn[data-mbar-pin='1']:hover:not(:disabled) {
@@ -102,7 +108,7 @@
 .mbar-btn[data-mbar-plane='1'] {
   background: rgba(212, 138, 26, 0.95);
   border-color: rgba(255, 214, 150, 0.6);
-  color: #fff;
+  color: var(--label-on-fill);
 }
 
 .mbar-btn[data-mbar-plane='1']:hover:not(:disabled) {

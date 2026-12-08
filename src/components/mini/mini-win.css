@@ -110,8 +110,8 @@ html[data-win='mini-win'] #root {
 }
 
 .miniwin-btn.close:hover {
-  background: #e5484d;
-  color: #fff;
+  background: var(--danger);
+  color: var(--label-on-fill);
 }
 
 /* ---------------- 内容区 ---------------- */

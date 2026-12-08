@@ -72,7 +72,7 @@
 
 .btn-primary {
   background: var(--accent);
-  color: #fff;
+  color: var(--label-on-fill);
   box-shadow: var(--shadow-sm);
 }
 .btn-primary:hover:not(:disabled) {
@@ -88,9 +88,15 @@
 }
 
 .btn-default {
-  background: var(--bg-surface);
+  /*
+   * 🔴 背景从 --bg-surface 改为 --fill-tertiary（文档 §5.2.2 列为「视觉收益最大」的一处）：
+   * 原来 .btn-default 与 .card 底色**完全相同**，卡片内的「重连」「强重进」等按钮
+   * 只能靠一圈边框区分，几乎看不出是按钮。
+   * 改成半透明填充后，按钮在卡片上会自然浮起一层，且自动跟随 10 套主题。
+   */
+  background: var(--fill-tertiary);
   color: var(--text-primary);
-  border-color: var(--border-strong);
+  border-color: var(--separator-opaque);
   box-shadow: var(--shadow-sm);
 }
 .btn-default:hover:not(:disabled) {
@@ -126,7 +132,7 @@
 
 .btn-danger {
   background: var(--danger);
-  color: #fff;
+  color: var(--label-on-fill);
 }
 .btn-danger:hover:not(:disabled) {
   filter: brightness(1.08);
@@ -143,7 +149,7 @@
 
 .btn-success {
   background: var(--success);
-  color: #fff;
+  color: var(--label-on-fill);
 }
 .btn-success:hover:not(:disabled) {
   filter: brightness(1.08);
@@ -173,7 +179,12 @@
 
 .card {
   background: var(--bg-surface);
-  border: 1px solid var(--border);
+  /*
+   * 边框改用半透明 --separator（原为不透明 --border）：
+   * 卡片边框能透出底色，层级靠材质与留白表达而不是硬色差（文档 §2.2 原则 2）。
+   * --separator 由 --text-primary 10% 推导，自动跟随 10 套主题。
+   */
+  border: 1px solid var(--separator);
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-sm);
   overflow: hidden;
@@ -301,6 +312,13 @@
 
 .input::placeholder,
 .textarea::placeholder {
+  /*
+   * 🔴 故意**不用** --label-placeholder，仍走 --text-tertiary：
+   * 明日方舟 / 原神两套主题都在自己的变量块里明确写了「tertiary 兼职 ::placeholder，
+   * 深底上要比浅色下再提亮一档」，玻璃主题还专门覆盖了这条规则。
+   * 换成 --label-placeholder（由 tertiary+底色 color-mix 推导）会绕过这三处手工调校，
+   * 占位符在深底上会重新变得几乎看不见。语义 token 化留到 Step 3 主题收敛时一起做。
+   */
   color: var(--text-tertiary);
 }
 
@@ -382,7 +400,8 @@
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #fff;
+  /* 开关滑块恒为白：它压在会变色的轨道上（关=灰 / 开=强调色），白是跨主题固定约定 */
+  background: var(--label-on-fill);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
   transition: transform var(--t-base);
 }
@@ -596,7 +615,8 @@
 
 .empty-desc {
   font-size: var(--ts-callout);
-  color: var(--text-tertiary);
+  /* 空状态说明文字：语义上是最弱一档文字，用 L2 的 quaternary */
+  color: var(--label-quaternary);
   max-width: 340px;
   line-height: 1.6;
 }
