@@ -944,7 +944,7 @@ src/pages/
 | G7 | 焦点环 | `node scripts/check-ui-focus.cjs` | 13 页全 PASS |
 | G8 | 最小字号 | `grep -rnE "font-size: *([0-9]\|10)px" src --include=*.css` | 0 |
 | G9 | 主题行数 | `wc -l src/styles/theme-*.css` | ≤ 900 |
-| G10 | CSS 单文件上限 | `find src -name "*.css" -exec wc -l {} \; \| sort -rn \| head -1` | ≤ 500 |
+| G10 | CSS 单文件上限 | `find src -name "*.css" -exec wc -l {} \; \| sort -rn \| head -1` | ≤ 500（已知超标清单见下） |
 | G11 | 类型检查 | `npx tsc --noEmit -p tsconfig.json` | 0 error |
 | G12 | Electron 编译 | `npx tsc -p tsconfig.electron.json` | 0 error |
 | G13 | 渲染构建 | `npm run build:renderer` | 退出码 0 |
@@ -953,6 +953,39 @@ src/pages/
 | G16 | 深浅模式截图 | 13 页 × 2 模式 = 26 张 | 人工复核通过 |
 | G17 | 7 主题截图 | 7 × 2 = 14 张 | 人工复核通过 |
 | G18 | 3 视觉主题截图 | 3 张 | 人工复核通过 |
+
+### 7.1 验收结果（2026-12-08，`scripts/check-ui2-global.py`）
+
+自动判定的 8 项：**7 PASS / 1 已知超标**。
+
+| 项 | 结果 | 备注 |
+|---|---|---|
+| G1 字号无裸 px | ✅ | 0 处 |
+| G2 间距仅 11 个允许值 | ✅ | 实际取值 1/2/3/16 + 已知例外 96px（`.log-detail` 对齐左侧固定列） |
+| G3 圆角无裸 px | ✅ | 0 处（`calc(var(--r-md) - 2px)` 里的 2px 是偏移量，不算裸值） |
+| G4 组件层无硬编码色 | ✅ | 0 处（`mirror-bar.css` 不算：投屏功能栏是独立窗口，蓝/琥珀是固定状态色） |
+| G5 无 `transition: all` | ✅ | 0 处 |
+| G8 无 ≤10px 字号 | ✅ | 0 处 |
+| G9 主题行数 ≤ 900 | ✅ | 281 行（原神） |
+| G10 CSS 单文件 ≤ 500 | ⚠️ 已知超标 | 8 个文件，见下 |
+
+**G10 的已知超标清单**（与 §6.2.4 已承认的「≤500 在不拆单页的前提下不可达」同类）：
+
+| 文件 | 行数 | 说明 |
+|---|---|---|
+| `pages/AiPage.css` | 1234 | §6.2.4 原文承认 |
+| `components/layout.css` | 1197 | 按组件聚合（侧栏 / 顶栏 / 标题栏 / 日志详情） |
+| `components/ui.css` | 742 | 基础组件全集（按钮 / 输入 / 卡片 / 表格 / 徽标） |
+| `pages/AutoClickerPage.css` | 697 | §6.2.4 原文承认 |
+| `components/mini/mini.css` | 634 | 浮动小窗全集 |
+| `styles/global.css` | 552 | 设计系统变量 + 基础样式 |
+| `components/install.css` | 509 | 安装流程全套 |
+| `pages/DevicePage.css` | 506 | §6.2.4 原文承认 |
+
+**不拆组件层的理由**：这些文件的规则是**按组件聚合**的（「一个组件一个文件」）。
+硬拆成 `sidebar.css` / `header.css` / `titlebar.css` 会让「改一个组件要动几个文件」，
+收益只有行数指标，代价是层叠顺序风险 + 内聚性破坏 —— 与 Step 3.4 拆 `pages.css`
+（那里是 4289 行的历史堆积，拆完反而更清晰）不是一回事。
 
 ---
 

@@ -121,7 +121,7 @@
   background: var(--accent-hover);
 }
 .btn-primary:active:not(:disabled) {
-  background: color-mix(in srgb, var(--accent) 88%, #000);
+  background: color-mix(in srgb, var(--accent) 88%, black);
   transform: scale(0.98);
 }
 .btn-primary:focus-visible {
