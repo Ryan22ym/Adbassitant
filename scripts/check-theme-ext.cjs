@@ -1,5 +1,5 @@
 /**
- * 主题扩展校验（v1.1.14）：淡粉 / 樱花、自定义色盘、玻璃主题色底图。
+ * 主题扩展校验（v1.1.14）：淡粉 / 樱花、自定义色盘、原神主题不参与主题色。
  *
  * 为什么不能只「点了按钮看到 data-accent 变了」就算过 —— 这次几个改动的坑都在别处：
  *
@@ -15,10 +15,10 @@
  *     第一版把侧栏饱和度压到 22% 封顶，挑一支很艳的色算出来几乎还是灰的，
  *     观感上等于「没生效」，而「变了」这条断言照样 PASS。所以按通道极差判。
  *
- *  4) 玻璃主题的「壁纸 / 主题色」互斥是需求硬要求，必须验到**作用**上：
- *     · 主题色模式下 .glass-backdrop 上要挂着 glass-tint、背景是 CSS 渐变（不是图）；
- *     · 切回壁纸模式要真的退出主题色底图（class 掉掉）；
- *     · 色系切换要真的换掉 --accent 与渐变（不是只改个属性）。
+ *  4) 固定配色的主题（原神）必须把自定义色的内联变量**摘干净**，
+ *     切回来又要**自动恢复** —— 这是 2026-10-22 用户截图报的那个 bug 的双向回归。
+ *
+ * 🔴 UI 2.0：透明玻璃主题已整主题摘除，本脚本不再有底图 / 色系那一段。
  *
  * 跑法：
  *   python scripts/run-electron.py scripts/check-theme-ext.cjs \
@@ -111,12 +111,10 @@ function readSnap(win) {
         return null;
       };
       const lum = (s) => { const c = toRgb(s); return c ? (Math.max(c[0],c[1],c[2]) + Math.min(c[0],c[1],c[2])) / 2 / 255 : null; };
-      const bd = document.querySelector('.glass-backdrop');
       const field = (t) => [...document.querySelectorAll('.field')].find((f) => f.textContent.includes(t));
       return {
         theme: root.getAttribute('data-theme'),
         accentAttr: root.getAttribute('data-accent'),
-        tintAttr: root.getAttribute('data-glass-tint'),
         accentVar: V('--accent'),
         sidebarVar: V('--bg-sidebar'),
         appBgVar: V('--bg-app'),
@@ -129,18 +127,10 @@ function readSnap(win) {
         appBgLum: lum(V('--bg-app')),
         inlineAccent: root.style.getPropertyValue('--accent'),
         inlineSidebar: root.style.getPropertyValue('--bg-sidebar'),
-        hasBackdrop: !!bd,
-        backdropClass: bd ? bd.className : null,
-        backdropBg: bd ? getComputedStyle(bd).backgroundImage : null,
-        tintChips: [...document.querySelectorAll('[data-glass-tint-id]')].map((b) => ({
-          id: b.getAttribute('data-glass-tint-id'),
-          disabled: b.disabled,
-        })),
         accentChips: [...document.querySelectorAll('[data-accent-id]')].map((b) => b.getAttribute('data-accent-id')),
         hasCustomPanel: !!document.querySelector('.custom-accent'),
         hasColorInput: !!document.querySelector('.custom-accent-input'),
         modeSeg: (() => { const f = field('主题模式'); return f ? [...f.querySelectorAll('.segmented-item')].map((b) => b.textContent.trim()) : []; })(),
-        backdropSegActive: (() => { const f = field('底图模式'); return f ? (f.querySelector('.segmented-item.active') || {}).textContent : null; })(),
         notes: [...document.querySelectorAll('.accent-note')].map((n) => n.textContent.trim()),
         /* 原神那句说明不是 .accent-note（它是 .accent-field 里的 .text-dim） */
         fixedNote: (() => {
@@ -319,14 +309,14 @@ app.whenReady().then(async () => {
   );
   ok(c4.accentVar.toLowerCase() === '#3b6ae1', '苍穹主色回到 #3b6ae1', c4.accentVar);
 
-  /* ================= 3. 玻璃主题 · 底图互斥 + 色系 ================= */
+  /* ================= 3. 原神主题不参与主题色（双向回归） ================= */
   /*
-   * 🔴 先回到「浅色 + 自定义色」，把内联变量挂上再进玻璃主题。
+   * 🔴 先挂上「自定义色」的内联变量，再切原神。
    *
-   * 只从苍穹切玻璃是验不出东西的 —— 内联本来就是空的。而这个 bug 的形态是：
-   * 用户挑过自定义色之后切到固定配色的主题（原神 / 玻璃），
+   * 只从苍穹切原神是验不出东西的 —— 内联本来就是空的。而这个 bug 的形态是：
+   * 用户挑过自定义色之后切到固定配色的主题（原神），
    * **自定义色的内联变量仍然盖着侧栏与底色**，于是画面变成
-   * 「卡片已经是深靛蓝 / 半透明玻璃，左侧栏还是自定义色那块不透明实色」。
+   * 「卡片已经是深靛蓝，左侧栏还是自定义色那块不透明实色」。
    * 2026-10-22 用户截图报的正是这个（原神主题 + 淡绿侧栏 = 自定义色那套）。
    */
   await clickChip(win, 'data-accent-id', 'custom');
@@ -336,94 +326,9 @@ app.whenReady().then(async () => {
   const cx = await readSnap(win);
   ok(
     cx.accentAttr === 'custom' && !!cx.inlineSidebar,
-    '进玻璃前先恢复「自定义色」（内联已挂上）',
+    '进原神前先恢复「自定义色」（内联已挂上）',
     `attr=${cx.accentAttr} inline=${cx.inlineSidebar}`,
   );
-
-  const rGlass = await clickSeg(win, '主题模式', '透明玻璃');
-  await sleep(1200);
-  const g1 = await readSnap(win);
-  ok(g1.theme === 'glass', '切到「透明玻璃」', `theme=${g1.theme}`);
-  ok(
-    !g1.inlineAccent && !g1.inlineSidebar,
-    '🔴 切到「玻璃」后自定义内联被清掉（否则侧栏是一块实色板、壁纸透不进来）',
-    `accent="${g1.inlineAccent}" sidebar="${g1.inlineSidebar}"`,
-  );
-  ok(
-    /^rgba?\(/.test(g1.sidebarBg || '') && !/^rgb\(243, 245, 249\)$/.test(g1.sidebarBg || ''),
-    '🔴 玻璃侧栏是半透明的那一档（不是自定义色的实色）',
-    `sidebarBg=${g1.sidebarBg}`,
-  );
-  ok(
-    g1.backdropSegActive === '桌面壁纸',
-    '玻璃默认底图模式 = 桌面壁纸',
-    `active=${g1.backdropSegActive}`,
-  );
-  ok(
-    g1.tintChips.length === 4 && g1.tintChips.every((c) => c.disabled),
-    '🔴 壁纸模式下四个色系色块**不可选**（互斥）',
-    JSON.stringify(g1.tintChips),
-  );
-  ok(
-    (g1.notes || []).some((n) => n.includes('桌面壁纸')),
-    '壁纸模式给出说明文案',
-    (g1.notes || [])[0]?.slice(0, 40),
-  );
-
-  const rTintMode = await clickSeg(win, '底图模式', '主题色');
-  await sleep(700);
-  const g2 = await readSnap(win);
-  ok(rTintMode === 'ok' && g2.backdropSegActive === '主题色', '切到「主题色」底图模式', `ret=${rTintMode} active=${g2.backdropSegActive}`);
-  ok(g2.tintChips.every((c) => !c.disabled), '主题色模式下四个色系可选', JSON.stringify(g2.tintChips));
-  ok(!!g2.backdropClass && g2.backdropClass.includes('glass-tint'), '🔴 底图元素挂上 glass-tint（改用 CSS 渐变）', `class=${g2.backdropClass}`);
-  ok(
-    /radial-gradient/.test(g2.backdropBg || ''),
-    '🔴 主题色底图是生成的渐变（不是图片）',
-    String(g2.backdropBg).slice(0, 48),
-  );
-  /* 原先断言「主题色模式明确提示壁纸已停用」；那句提示已按用户要求删掉，
-     改成断言它不在，避免以后又被加回来。 */
-  ok(
-    !(g2.notes || []).some((n) => n.includes('停用')),
-    '主题色模式不再堆一句「壁纸已停用」的说明',
-    (g2.notes || []).find((n) => n.includes('停用'))?.slice(0, 48) || '(none)',
-  );
-  const blueBg = g2.backdropBg;
-  ok(g2.tintAttr === 'blue', '默认色系 = 淡蓝', `data-glass-tint=${g2.tintAttr}`);
-  ok(g2.accentVar.toLowerCase() === '#4a7fd4', '淡蓝主色 = #4a7fd4', g2.accentVar);
-  await shot(win, 'theme-ext-glass-blue.png');
-
-  const rPinkTint = await clickChip(win, 'data-glass-tint-id', 'pink');
-  await sleep(520);
-  const g3 = await readSnap(win);
-  ok(rPinkTint === 'ok' && g3.tintAttr === 'pink', '切到「淡粉」色系', `tint=${g3.tintAttr}`);
-  ok(g3.accentVar.toLowerCase() === '#ce6a90', '淡粉色系主色同步换成 #ce6a90', g3.accentVar);
-  ok(g3.backdropBg !== blueBg, '🔴 底图渐变真的换了一套（不是只改属性）', String(g3.backdropBg).slice(0, 40));
-  await shot(win, 'theme-ext-glass-pink.png');
-
-  /* 切回壁纸模式：主题色底图必须真正退出 */
-  const rBack = await clickSeg(win, '底图模式', '桌面壁纸');
-  await sleep(1200);
-  const g4 = await readSnap(win);
-  ok(rBack === 'ok' && g4.backdropSegActive === '桌面壁纸', '切回「桌面壁纸」模式', `active=${g4.backdropSegActive}`);
-  ok(
-    !g4.backdropClass || !g4.backdropClass.includes('glass-tint'),
-    '🔴 主题色底图已退出（glass-tint 摘掉）',
-    `class=${g4.backdropClass}`,
-  );
-  ok(g4.tintChips.every((c) => c.disabled), '色系色块重新变为不可选', JSON.stringify(g4.tintChips.map((c) => c.disabled)));
-  ok(g4.tintAttr === 'pink', '色系选择被记住（切回来还是淡粉）', `data-glass-tint=${g4.tintAttr}`);
-
-  /* ================= 4. 原神主题不参与主题色（回归） ================= */
-  /*
-   * 从玻璃切回浅色：自定义色应当**自动恢复**（色值一直在 store 里，只是被摘下来了），
-   * 然后切原神再验一次「摘掉」。这是 2026-10-22 那个 bug 的正向回归：
-   * 修复前切原神后 .sidebar 的算完背景仍是自定义色派生的 #d8e6d8（淡绿）。
-   */
-  await clickSeg(win, '主题模式', '浅色');
-  await sleep(500);
-  const n0 = await readSnap(win);
-  ok(!!n0.inlineSidebar, '🔴 从玻璃切回浅色后自定义色自动恢复（色值没丢）', `inline=${n0.inlineSidebar}`);
 
   const rGenshin = await clickSeg(win, '主题模式', '原神');
   await sleep(700);
@@ -445,6 +350,15 @@ app.whenReady().then(async () => {
     '原神不再显示「配色固定」说明',
     n1.fixedNote.slice(0, 30) || '(none)',
   );
+
+  /*
+   * 反方向：切回浅色后自定义色应当**自动恢复**（色值一直在 store 里，只是被摘下来了）。
+   * 修复前这条不成立 —— 用户切一次主题就丢一次自己挑的颜色。
+   */
+  await clickSeg(win, '主题模式', '浅色');
+  await sleep(500);
+  const n0 = await readSnap(win);
+  ok(!!n0.inlineSidebar, '🔴 从原神切回浅色后自定义色自动恢复（色值没丢）', `inline=${n0.inlineSidebar}`);
 
   /* ================= 收尾 ================= */
   if (rendererErrors.length) {

@@ -19,7 +19,7 @@
  *   224 是幂等的："灭屏 → 点亮；亮屏 → 什么都不做"，所以可以无条件发，
  *   不需要先查 `dumpsys power` 判断状态（那要多花 100~300ms 且每点一次都要查）。
  *
- * ⚠️ 为什么不用 koffi / ffi-napi 直接调 user32：沿用 win-reveal.ts / win-corners.ts
+ * ⚠️ 为什么不用 koffi / ffi-napi 直接调 user32：沿用 win-reveal.ts
  *    的选择 —— 那类库要跟随 Electron ABI 重编译，为了一个钩子不值得。
  *    这里把逻辑全写在 Add-Type 编译的 C# 里（钩子回调是原生速度），PowerShell
  *    只当宿主。常驻约 30~50MB 内存，和它省下的手工操作比很划算。

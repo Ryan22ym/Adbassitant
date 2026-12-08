@@ -19,8 +19,6 @@ import { call, tryCall } from '@/lib/ipc';
 import type {
   AccentId,
   EnvCheckResult,
-  GlassBackdropMode,
-  GlassTintId,
   NavAdvancedState,
   UpdateCheckResult,
   UpdateContext,
@@ -88,30 +86,6 @@ const CUSTOM_ACCENT_PRESETS = [
 ];
 
 /**
- * 玻璃主题「主题色底图」的色系（v1.1.14）。
- *
- * 与上面的主题色**不是一回事**：这里的每一项决定的是**整窗底图**长什么样
- * （生成的低饱和渐变），同时顺带把主色换成同色系 —— 底色是淡粉、按钮还是蓝的，
- * 整屏就不是一套东西了。
- * 色值与渐变停靠色在 src/styles/theme-glass.css 的 [data-glass-tint] 块里。
- */
-const GLASS_TINTS: { id: GlassTintId; name: string; swatch: string }[] = [
-  { id: 'blue', name: '淡蓝', swatch: '#dce9fb' },
-  { id: 'pink', name: '淡粉', swatch: '#fbe6ee' },
-  { id: 'gray', name: '雅灰', swatch: '#e6e8ec' },
-  { id: 'pearl', name: '珍珠白', swatch: '#f1eee9' },
-];
-
-/**
- * 玻璃主题的底图模式（v1.1.14）—— **互斥**，见 shared/types.ts 的 GlassBackdropMode。
- * 用分段控件而不是两个开关：两个开关会出现「都开 / 都关」这种没有意义的状态。
- */
-const GLASS_BACKDROPS: { value: GlassBackdropMode; label: string }[] = [
-  { value: 'wallpaper', label: '桌面壁纸' },
-  { value: 'tint', label: '主题色' },
-];
-
-/**
  * 主题模式清单（v1.1.11 起同级多选一）。
  *
  * 「原神」和浅色/深色是**平级**的选项，不是主题色、也不是浅/深的下级：
@@ -125,23 +99,18 @@ const GLASS_BACKDROPS: { value: GlassBackdropMode; label: string }[] = [
  * 扩展位：加新主题时这里加一项 + 建一个 theme-<id>.css + 往
  *    store/app.ts 的 UI_THEMES 里加 id 即可（那张清单的注释列了全部五处）。
  *
- * 🔴 UI 2.0：明日方舟已整主题摘除（小杨决定只留原神），不再有 hidden 项。
- *    老 settings.json 里存着 'arknights' 的用户，由 store 的 isUiTheme 白名单
- *    判 false → setSettings 回落成浅色，不会卡在半套主题上。
- *
- * 「透明玻璃」（v1.1.13）和原神同类（都是自成一套的主题），但改造范围更大：
- * 它还要**窗口本身**透明无边框（主进程配合），并自带两个可调参数 ——
- * 见下面 theme === 'glass' 那两个滑杆。
+ * 🔴 UI 2.0：明日方舟与透明玻璃都已整主题摘除（小杨决定只留原神），不再有 hidden 项。
+ *    老 settings.json 里存着 'arknights' / 'glass' 的用户，由 store 的 isUiTheme
+ *    白名单判 false → setSettings 回落成浅色，不会卡在半套主题上。
  */
 const THEME_MODES: {
-  value: 'light' | 'dark' | 'genshin' | 'glass';
+  value: 'light' | 'dark' | 'genshin';
   label: string;
   hidden?: boolean;
 }[] = [
   { value: 'light', label: '浅色' },
   { value: 'dark', label: '深色' },
   { value: 'genshin', label: '原神' },
-  { value: 'glass', label: '透明玻璃' },
 ];
 
 /**
@@ -343,14 +312,6 @@ export default function SettingsPage() {
   /* 自定义主题色（v1.1.14）：色值与「界面上那份缓存」都在 store 里 */
   const accentCustom = useApp((s) => s.accentCustom);
   const applyAccentCustom = useApp((s) => s.applyAccentCustom);
-  /* 透明玻璃主题的两个参数（v1.1.13）—— 拖动实时写 DOM，松手才落盘 */
-  const glassOpacity = useApp((s) => s.glassOpacity);
-  const glassRoughness = useApp((s) => s.glassRoughness);
-  const paintGlass = useApp((s) => s.paintGlass);
-  /* 玻璃主题的底图（v1.1.14）：壁纸 / 主题色，互斥 */
-  const glassBackdrop = useApp((s) => s.glassBackdrop);
-  const glassTint = useApp((s) => s.glassTint);
-  const glassWall = useApp((s) => s.glassWall);
   const toast = useApp((s) => s.toast);
 
   const [env, setEnv] = useState<EnvCheckResult | null>(null);
@@ -418,25 +379,9 @@ export default function SettingsPage() {
     }
   };
 
-  const changeTheme = (t: 'light' | 'dark' | 'genshin' | 'glass') => {
+  const changeTheme = (t: 'light' | 'dark' | 'genshin') => {
     applyTheme(t);
     update({ theme: t });
-  };
-
-  /*
-   * 玻璃主题的两个参数（v1.1.13）。
-   *
-   * 两条路分开（见 ui.tsx 的 Slider 注释）：
-   *   · 拖动中 onInput → paintGlass：只写 DOM 变量，画面立刻跟手，不落盘；
-   *   · 松手 onCommit → setGlass + update：写 DOM 的同时把值存进 settings.json。
-   * 拖动时每像素都落盘会同步刷爆磁盘（settings 那条是同步 IPC），必须分开。
-   */
-  const onGlassInput = (opacity: number, roughness: number) => {
-    paintGlass(opacity, roughness);
-  };
-
-  const commitGlass = (opacity: number, roughness: number) => {
-    update({ glassOpacity: opacity, glassRoughness: roughness });
   };
 
   const changeAccent = (a: AccentId) => {
@@ -483,38 +428,6 @@ export default function SettingsPage() {
     changeAccent(CUSTOM_ACCENT_ID);
   };
 
-  const reloadGlassWallpaper = async () => {
-    toast('info', '正在读取桌面壁纸…');
-    await useApp.getState().loadGlassWall();
-    if (useApp.getState().glassWall) toast('success', '已按当前桌面壁纸更新底图');
-    else toast('warn', '没读到桌面壁纸', '可能壁纸被系统加密或路径变了，底图会退回纯色');
-  };
-
-  /*
-   * 玻璃底图模式切换（v1.1.14）——**互斥**的那一步就发生在这里。
-   *
-   * 切到壁纸模式时**顺手补一次抓取**：从主题色模式切回来时 store 里的
-   * glassWall 是 null（切走时被清掉了），不补的话底图会空白一块，
-   * 得等 App 的 effect 再跑一轮 —— 而那个 effect 的依赖里就有 glassBackdrop，
-   * 所以其实也会自己跑；这里显式补一次是为了让「刚切过去就有图」这件事
-   * 不依赖 effect 的执行顺序（观感上更干脆）。
-   */
-  const changeGlassBackdrop = (mode: GlassBackdropMode) => {
-    if (mode === glassBackdrop) return;
-    useApp.getState().setGlassBackdrop(mode);
-    void update({ glassBackdrop: mode });
-    if (mode === 'wallpaper' && !useApp.getState().glassWall) {
-      void useApp.getState().loadGlassWall();
-    }
-  };
-
-  /** 换玻璃底图的色系（只改 <html data-glass-tint>，由 store 负责写） */
-  const changeGlassTint = (t: GlassTintId) => {
-    if (glassTint === t) return;
-    useApp.getState().setGlassTint(t);
-    void update({ glassTint: t });
-  };
-
   const pickDir = async (key: 'screenshotDir' | 'recordDir' | 'pullDir') => {
     const dir = await call<string | null>(() => window.adbApi.pickDir(), { silent: true });
     if (dir) update({ [key]: dir });
@@ -547,17 +460,16 @@ export default function SettingsPage() {
         <Field label="主题模式">
           <Segmented
             value={theme}
-            onChange={(v) => changeTheme(v as 'light' | 'dark' | 'genshin' | 'glass')}
+            onChange={(v) => changeTheme(v as 'light' | 'dark' | 'genshin')}
             options={THEME_MODES}
           />
         </Field>
 
         {/*
-          主题色 / 底图那一块，按主题分三种形态（v1.1.14 起，v1.1.17 起用表驱动）：
-          · 原神             → 配色是它视觉的一部分（暖金），不提供切换，
-                              只留一句交代（文案见 FIXED_ACCENT_NOTE）；
-          · 透明玻璃        → 「底图模式（壁纸 / 主题色）」+ 色系选择，两者**互斥**；
-          · 浅色 / 深色     → 主题色（7 套 + 自定义色盘）。
+          主题色那一块按主题分两种形态：
+          · 原神         → 配色是它视觉的一部分（暖金），不提供切换，
+                          只留一句交代（文案见 FIXED_ACCENT_NOTE）；
+          · 浅色 / 深色  → 主题色（7 套 + 自定义色盘）。
         */}
         {theme === 'genshin' ? (
           FIXED_ACCENT_NOTE[theme] ? (
@@ -566,80 +478,6 @@ export default function SettingsPage() {
               <div className="text-dim">{FIXED_ACCENT_NOTE[theme]}</div>
             </div>
           ) : null
-        ) : theme === 'glass' ? (
-          /*
-            透明玻璃主题的底图（v1.1.14 重构）。
-            原方案是「固定配色（白色磨砂 + 蓝）」+ 一句说明；现在改成可选：
-            底图模式二选一（互斥），主题色模式下再挑色系。
-          */
-          <>
-            <Field label="底图模式">
-              <Segmented
-                value={glassBackdrop}
-                onChange={(v) => changeGlassBackdrop(v as GlassBackdropMode)}
-                options={GLASS_BACKDROPS}
-              />
-            </Field>
-
-            <div className="field accent-field">
-              <span className="field-label">主题色</span>
-              <div className="accent-picker">
-                {GLASS_TINTS.map((t) => {
-                  const usable = glassBackdrop === 'tint';
-                  const active = usable && glassTint === t.id;
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      className={`accent-chip${active ? ' active' : ''}`}
-                      data-glass-tint-id={t.id}
-                      aria-pressed={active}
-                      disabled={!usable}
-                      title={
-                        usable
-                          ? `${t.name}底图`
-                          : `当前是桌面壁纸模式，先切到「主题色」才能选色系`
-                      }
-                      onClick={() => changeGlassTint(t.id)}
-                    >
-                      <span
-                        className="accent-swatch"
-                        style={{ '--swatch': t.swatch } as CSSProperties}
-                      />
-                      <span className="accent-name">{t.name}</span>
-                    </button>
-                  );
-                })}
-              </div>
-              {/*
-                这段提示是「互斥」这件事在界面上的落点：
-                选中一种模式后，另一种就是**不可用**状态，而不是「两个都能开」。
-                不把话说出来的话，用户会以为色系旁边少了什么开关。
-              */}
-              {glassBackdrop !== 'tint' && (
-                <div className="text-dim accent-note">
-                  当前用你电脑的桌面壁纸当底图。想换成主题色底图，先把上面的「底图模式」切到「主题色」。
-                </div>
-              )}
-            </div>
-
-            {glassBackdrop === 'wallpaper' && (
-              <div className="field accent-field">
-                <span className="field-label">壁纸来源</span>
-                <div className="row row-wrap">
-                  <span className="text-dim">
-                    {glassWall ? '已读取到当前桌面壁纸' : '尚未读取到（底图会退回纯色）'}
-                  </span>
-                  <Button size="sm" variant="default" onClick={reloadGlassWallpaper}>
-                    重新读取桌面壁纸
-                  </Button>
-                </div>
-                <div className="text-dim accent-note">
-                  壁纸在启动时读取一次；换了桌面壁纸后点上面这个按钮即可立刻更新。
-                </div>
-              </div>
-            )}
-          </>
         ) : (
           /*
             浅色 / 深色：主题色一行（色块 = 该主题的主色）+ 自定义色盘。
@@ -738,31 +576,6 @@ export default function SettingsPage() {
               )}
             </div>
           </>
-        )}
-
-        {/*
-          透明玻璃的两个专属参数（v1.1.13）。
-          只在选中玻璃主题时出现 —— 它们改的是玻璃那层皮的质感，
-          其余主题下没有对象可调。
-        */}
-        {theme === 'glass' && (
-          <div className="glass-tune">
-            <Field label="不透明度">
-              <Slider
-                value={glassOpacity}
-                onInput={(v) => onGlassInput(v, glassRoughness)}
-                onCommit={(v) => commitGlass(v, glassRoughness)}
-              />
-            </Field>
-
-            <Field label="模糊程度">
-              <Slider
-                value={glassRoughness}
-                onInput={(v) => onGlassInput(glassOpacity, v)}
-                onCommit={(v) => commitGlass(glassOpacity, v)}
-              />
-            </Field>
-          </div>
         )}
 
       </Card>

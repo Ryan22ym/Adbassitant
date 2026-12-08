@@ -210,9 +210,9 @@ export function applyCustomAccent(hex: string, dark: boolean): void {
  * 清掉全部内联覆盖。
  *
  * 🔴 必须逐条 removeProperty，不能 `el.style.cssText = ''` ——
- *    cssText 会把 --glass-alpha / --glass-blur 那些**同时**写在 <html> 上的
- *    内联变量一起清掉，那样「从自定义色切回内置主题色」会顺手把玻璃的
- *    模糊程度重置掉。
+ *    cssText 会把**其它**同时写在 <html> 上的内联变量一起清掉（比如别的模块
+ *    临时挂的调试变量、或以后新加的内联覆盖），那样「从自定义色切回内置主题色」
+ *    会顺手把别人的东西重置掉。
  */
 export function clearCustomAccent(): void {
   const el = document.documentElement;

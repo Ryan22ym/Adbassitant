@@ -651,21 +651,6 @@
   white-space: nowrap;
 }
 
-/* ---------------- 设置页 · 透明玻璃参数（v1.1.13） ----------------
- * 两条滑杆 + 一句说明，只在 theme='glass' 时渲染。
- * 与主题色那一行同属「外观」卡片，所以顶部留出同样的间距。
- */
-.glass-tune {
-  margin-top: var(--sp-4);
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
-}
-
-.glass-tune-hint {
-  line-height: 1.55;
-}
-
 /* ---------------- 设置页 · 主题色一行里的辅助件（v1.1.14） ----------------
  * 三样东西：色块底下的说明句、自定义色的色盘面板、互斥提示那句。
  * 共同点是都属于 .accent-field 这一行，靠 .accent-note 统一行距与颜色。

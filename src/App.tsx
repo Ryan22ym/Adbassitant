@@ -123,16 +123,6 @@ export default function App() {
    * 就是下面那个 effect —— 任何别处都别再动这十几个变量。
    */
   const accentCustom = useApp((s) => s.accentCustom);
-  /* 玻璃主题的底图（v1.1.14）：模式（壁纸 / 主题色，互斥）+ 抓回来的壁纸 */
-  const glassBackdrop = useApp((s) => s.glassBackdrop);
-  const glassWall = useApp((s) => s.glassWall);
-  /*
-   * 🔴 设置是否已经从主进程读回来。没读回来之前 theme 只是 store 的出厂值
-   *    'light'，不是用户真实的选择 —— 这段时间**绝不能**把 theme 通知给主进程
-   *    的 setGlass（跨玻璃形态会触发重建窗口），否则启动时会
-   *    「先按 light 重建一次 → 设置到了再按 glass 重建一次」地闪个不停。
-   */
-  const settingsReady = useApp((s) => s.settings !== null);
   // 当前页面上有没有全屏遮罩（弹窗变暗时右上角系统按钮区要跟着一起压暗）
   const [scrimActive, setScrimActive] = useState(false);
 
@@ -474,125 +464,15 @@ export default function App() {
      */
   }, [theme, accent, accentCustom, scrimActive]);
 
-  /*
-   * 透明玻璃主题：底图（v1.1.14 起分两种模式，**互斥**）。
-   *
-   * 🔴 为什么不再走系统 Acrylic（v1.1.13 改动的核心）：
-   *    原方案指望 `backgroundMaterial:'acrylic'` 让真实桌面透上来并被系统磨砂。
-   *    但 Electron 在 **Windows 10 上不渲染 Acrylic**（上游 issue #48440，内部用的是
-   *    Win11 接口、没有 Win10 回落）；而一旦窗口 transparent:true，
-   *    CSS 的 backdrop-filter 也会一起失效（页面背后是空的，没东西可采样）。
-   *    ⇒ 两套模糊全死：壁纸原样清晰透出，模糊滑杆怎么拖都没反应。
-   *
-   *    现改为「模拟玻璃」：主进程提供底图（壁纸文件 / 整屏截图兜底），
-   *    铺成本页面最底层的 `.glass-backdrop`。于是：
-   *      · 底图真实存在（不是编造的假色块）；
-   *      · backdrop-filter 背后有实底 ⇒ 模糊滑杆真正生效；
-   *      · 不依赖系统私有接口，Win10 / Win11 表现一致。
-   *
-   * 🔴 两种底图模式（v1.1.14，用户要求互斥）：
-   *      wallpaper 壁纸  → 走上面的抓取路径，铺真实桌面壁纸
-   *      tint      主题色 → **完全不抓壁纸**（省掉几百毫秒的截图/读文件），
-   *                        底图由 CSS 按 data-glass-tint 现画一张低饱和渐变
-   *    所以「切到主题色模式后不能再使用壁纸」不只是界面上禁用一个按钮 ——
-   *    这里连抓取这一步都不再发生（状态层也把 glassWall 清成了 null）。
-   *
-   * ⚠️ 计时：必须先有底图、再让面板去糊它。抓取是异步的，抓不到（null）时
-   *    CSS 会退回纯色底，不阻塞界面、也不白屏。
-   * 🔴 只抓一次并在 store 里缓存：每次切主题都重抓要几百毫秒，切主题会明显卡顿。
-   *    桌面换了怎么办？设置页有「重新读取桌面壁纸」，或者重启程序。
-   */
-  useEffect(() => {
-    /*
-     * 🔴 设置没读回来之前不要调 setGlass：此时 theme 是 store 出厂值 'light'，
-     *    如果用户真实主题是玻璃，这次调用会在主进程触发「按非玻璃形态重建」，
-     *    等设置到了又一次「按玻璃重建」—— 每次重建重新挂载本组件，无限闪窗。
-     *    主进程建窗时已经按落盘的主题形态建好了，这里的首次同步本来就是冗余的。
-     */
-    if (!settingsReady) return;
-    // 主进程那边只负责窗口底色的明暗（Acrylic 已移除），幂等，随手同步即可
-    void window.adbApi?.setGlass(theme === 'glass');
-    if (theme !== 'glass') return;
-    // 主题色模式：底图全部交给 CSS（--g-tint-bg），一张图都不抓
-    if (glassBackdrop === 'tint') return;
-    // 壁纸已有缓存就不重复抓（重新读取在设置页手动触发）
-    if (glassWall) return;
-    void useApp.getState().loadGlassWall();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [theme, settingsReady, glassBackdrop, glassWall]);
-
-  /*
-   * 玻璃主题下窗口是无边框的，系统标题栏与它自带的最小化/最大化/关闭按钮
-   * **全部消失** —— 右上角那三个 macOS 风格圆点由渲染层自绘（见下面的
-   * .window-lights），点击后回调主进程执行真实动作。
-   *
-   * 只在玻璃主题渲染它们：普通主题仍用系统按钮，多画三个圆点是多余的。
-   */
-  const isGlass = theme === 'glass';
-
   return (
     <div className="app-shell">
-      {/*
-        玻璃主题的「底图层」—— 页面内最底的一层（v1.1.13 起，v1.1.14 分两种模式）。
-
-        🔴 它是整个玻璃效果的地基，位置和层级都不能动：
-          · `position:fixed; inset:0` → 铺满视口，不受任何容器滚动影响；
-          · `z-index:-1` → 压在 .app-shell 的所有内容之下，但它们仍能 backdrop-filter 到它；
-          · 它**必须是页面内的真实 DOM 元素**，不能是 CSS background-image：
-            backdrop-filter 只能采样「页面内、自己背后的像素」，CSS 背景图不算。
-
-        🔴 两种模式**同一个元素**，只换背景（见 theme-glass.css）：
-          · 壁纸模式 → style 里给 backgroundImage（主进程抓来的真实桌面）
-          · 主题色模式 → 加 .glass-tint 这个 class，背景取 CSS 变量 --g-tint-bg
-          不分成两个元素，是为了切换模式时「背后永远有底」—— 面板的 backdrop-filter
-          在切换那一帧采到空的话，整屏会闪一下。
-
-        ⚠️ 底图还没准备好（抓取中 / 抓失败）时不渲染它 —— 此时窗口底色是深色
-           （见主进程 applyGlassWindow），不会闪白。
-      */}
-      {isGlass && (glassBackdrop === 'tint' || glassWall) && (
-        <div
-          className={`glass-backdrop${glassBackdrop === 'tint' ? ' glass-tint' : ''}`}
-          style={
-            glassBackdrop === 'tint' ? undefined : { backgroundImage: `url(${glassWall})` }
-          }
-          aria-hidden="true"
-        />
-      )}
-
       {/*
         自绘标题栏。窗口已经没有系统标题栏了，这一条既提供底色（跟着主题色走），
         也是拖窗口 / 双击最大化的地方（-webkit-app-region: drag 在 CSS 里）。
         整条同色、内部不放任何元素 —— 原来那两段（侧栏宽的一段 + 剩余一段）
         是为了让侧栏竖线通到窗口顶，现在不需要了，竖线留着反而像多出来的分割线。
       */}
-      <div className="titlebar">
-        {isGlass && (
-          <div className="window-lights">
-            <button
-              type="button"
-              className="window-light min"
-              title="最小化"
-              aria-label="最小化"
-              onClick={() => void window.adbApi?.winMinimize()}
-            />
-            <button
-              type="button"
-              className="window-light max"
-              title="最大化"
-              aria-label="最大化"
-              onClick={() => void window.adbApi?.winToggleMax()}
-            />
-            <button
-              type="button"
-              className="window-light close"
-              title="关闭"
-              aria-label="关闭"
-              onClick={() => void window.adbApi?.winClose()}
-            />
-          </div>
-        )}
-      </div>
+      <div className="titlebar" />
 
       <div className="app-body">
         <Sidebar />

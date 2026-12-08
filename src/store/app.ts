@@ -9,8 +9,6 @@ import type {
   InstallKind,
   SigningMode,
   AccentId,
-  GlassBackdropMode,
-  GlassTintId,
   CrashReportMeta,
   CrashWatchStatus,
   UpdateTipInfo,
@@ -19,52 +17,9 @@ import type {
 import { cloneDefaultUiConf, type UiConf } from '@shared/ui-conf';
 
 /* ------------------------------------------------------------------ */
-/* 透明玻璃主题的参数映射（v1.1.13）                                    */
-/* ------------------------------------------------------------------ */
-
-/**
- * 把两个玻璃参数写到 <html> 的内联变量上。
- *
- * 🔴 为什么写内联 style 而不是加一个 class：
- *    这是**连续可调**的值（滑杆），class 只能枚举有限档位。内联变量的优先级
- *    高于 theme-glass.css 里 :root 上的默认值，所以一写就生效。
- *
- * 数值映射（两个滑杆都是 0~100 的整数，取值来自设置页）：
- *
- *   opacity → --glass-alpha  0.08 ~ 0.95
- *     「白纱盖多厚」。不给 0：全透明时面板彻底消失，连字都看不见，用户会以为
- *     界面坏了。不给 1：全不透明就不是玻璃了，那不是这个主题要的东西。
- *
- *   roughness → --glass-blur  0 ~ 60px
- *     「高斯模糊多强」。系数 0.6 是对着小杨给的目标图**实测标定**出来的（2026-10-13）：
- *       目标图是 iOS 26 控制中心，在 546px 宽的截图上 blur ≈ 12px，
- *       换算到本机 1184 CSS px 的窗口 ≈ 26px —— 也就是滑杆 **43 档**。
- *       所以默认取 45 档（27px），正落在目标观感上。
- *     ⚠️ 之前是 `* 0.48` / 上限 48px：滑杆 100 → 48px 已经糊成一片纯色，
- *        后段全是死区（拖了看不出变化）。改成 0.6 / 60px 后，
- *        整条滑杆 0~100 都能看出渐变，且 100 档仍保留「完全糊掉」的用法。
- *     ⚠️ 0 档 = 真的**零模糊**（清晰玻璃，能看到桌面图标，也保留这个用法）。
- */
-function paintGlassVars(opacity: number, roughness: number): void {
-  const a = Math.min(0.95, Math.max(0.08, opacity / 100));
-  const blur = Math.min(60, Math.max(0, roughness * 0.6));
-  const el = document.documentElement;
-  el.style.setProperty('--glass-alpha', a.toFixed(3));
-  el.style.setProperty('--glass-blur', `${blur.toFixed(1)}px`);
-}
-
-/* ------------------------------------------------------------------ */
 /* 主题色：自定义色（v1.1.14）                                          */
 /* ------------------------------------------------------------------ */
 /* 具体派生逻辑在 src/lib/accent-custom.ts —— 那边从**一个** hex 算出整套变量。 */
-
-/** 玻璃主题底图色系的合法值（settings.json 可能被手改，读回来要兜底） */
-const GLASS_TINTS: GlassTintId[] = ['blue', 'pink', 'gray', 'pearl'];
-
-/** 把底图色系写到 <html data-glass-tint="...">（theme-glass.css 按它选变量块） */
-function paintGlassTint(tint: GlassTintId): void {
-  document.documentElement.setAttribute('data-glass-tint', tint);
-}
 
 /* ------------------------------------------------------------------ */
 /* 主题：可落到 data-theme 上的合法值（v1.1.17）                        */
@@ -85,8 +40,12 @@ function paintGlassTint(tint: GlassTintId): void {
  *    ③ src/styles/theme-<id>.css + main.tsx 的 import（必须排在 global.css 之后）
  *    ④ SettingsPage 的 THEME_MODES
  *    ⑤ layout.tsx 的 brandMark（配套 logo）
+ *
+ * 🔴 「透明玻璃」(glass) 已于 UI 2.0 摘除：它要主进程把窗口切成无边框形态 +
+ *    抓桌面壁纸（两套 IPC），与 token 化后的单窗口形态冲突，且与其它主题不可
+ *    组合。旧 settings.json 里残留的 'glass' 会被 isUiTheme 判非法 → 回落浅色。
  */
-const UI_THEMES = ['light', 'dark', 'genshin', 'glass'] as const;
+const UI_THEMES = ['light', 'dark', 'genshin'] as const;
 export type UiTheme = (typeof UI_THEMES)[number];
 
 function isUiTheme(v: unknown): v is UiTheme {
@@ -251,45 +210,13 @@ interface AppState {
   /*
    * 主题（v1.1.11 起是**同级多选一**，见 shared/types.ts 的 ThemeId）。
    *
-   * 'genshin' / 'arknights' 不是「第 N 个主题色」，而是和浅色/深色平级的
-   * **另一套主题**：它们自带配色 + 描边 + 角饰 + 圆角尺度，并且**没有深色变体** ——
+   * 'genshin' 不是「第 N 个主题色」，而是和浅色/深色平级的**另一套主题**：
+   * 它自带配色 + 描边 + 角饰 + 圆角尺度，并且**没有深色变体** ——
    * 选中就锁定这一套外观，不参与浅/深切换。
    * 'system' 是早期遗留值，在 setSettings 里就已经解析成 light/dark，这里不出现。
    */
-  theme: 'light' | 'dark' | 'genshin' | 'glass';
-  applyTheme: (t: 'light' | 'dark' | 'genshin' | 'glass') => void;
-
-  /*
-   * 透明玻璃主题的两个可调参数（v1.1.13）。
-   *
-   * 与 theme / accent 同一个套路：真值持久化在主进程 settings.json，
-   * 这里只是界面上的那份缓存。改的时候除了落盘，还要立刻写进 DOM ——
-   * 拖滑杆必须实时看到效果，等 IPC 往返就卡了。
-   *
-   * 玻璃主题生效时才有意义；其它主题下这两个值不参与渲染（CSS 只认
-   * data-theme='glass'），但**仍然保留**，这样来回切主题手感不丢。
-   */
-  glassOpacity: number;
-  glassRoughness: number;
-  /** 同时设置两个玻璃参数（滑杆拖动时用；写 DOM + 落盘由调用方决定） */
-  setGlass: (opacity: number, roughness: number) => void;
-  /** 只写 DOM 不落盘（拖动过程中用，松手才落盘，避免刷爆 settings.json） */
-  paintGlass: (opacity: number, roughness: number) => void;
-
-  /*
-   * 玻璃主题的底图（v1.1.14）：壁纸 / 主题色，**互斥**（见 GlassBackdropMode）。
-   *
-   * glassWall 是抓回来的桌面壁纸（data URL）—— 从 App 的局部 state 搬进 store，
-   * 是因为设置页要能「重新读取桌面壁纸」（换了壁纸不用重启程序）。
-   * 只在 glassBackdrop='wallpaper' 时才有值；切到主题色模式会被清掉。
-   */
-  glassBackdrop: GlassBackdropMode;
-  glassTint: GlassTintId;
-  glassWall: string | null;
-  setGlassBackdrop: (m: GlassBackdropMode) => void;
-  setGlassTint: (t: GlassTintId) => void;
-  /** 抓一张当前桌面壁纸（幂等；抓不到就保持 null，CSS 退回纯色底） */
-  loadGlassWall: () => Promise<void>;
+  theme: 'light' | 'dark' | 'genshin';
+  applyTheme: (t: 'light' | 'dark' | 'genshin') => void;
 
   /* 主题色（决定 --accent 与整套界面底色，见 shared/types.ts 的 AccentId） */
   accent: AccentId;
@@ -510,21 +437,6 @@ export const useApp = create<AppState>((set, get) => ({
       set({ theme: t });
     }
     /*
-     * 透明玻璃主题：把落盘的两个参数写进 DOM，并让主进程切整窗 Acrylic。
-     *
-     * 🔴 这两件事必须在这里做（不能只在设置页做）：
-     *    启动时 App 拉一次 settings 就会走到这里，用户上次选的玻璃主题
-     *    要能「开箱即玻璃」；只在设置页做的话，别处切主题就漏了。
-     * 🔴 主进程那份由 App.tsx 的 effect 统一同步（它还要处理启动首帧），
-     *    这里只负责 DOM 变量。
-     */
-    const go = settings.glassOpacity ?? 20;
-    const gr = settings.glassRoughness ?? 45;
-    paintGlassVars(go, gr);
-    if (get().glassOpacity !== go || get().glassRoughness !== gr) {
-      set({ glassOpacity: go, glassRoughness: gr });
-    }
-    /*
      * 主题色同理：主进程持久化的那份才是真值。
      * 必须在这里同步，不能只在设置页挂载时读 —— 别处（比如顶栏切主题）会绕过设置页，
      * 那样换完主题回来主题色就丢了。老 settings.json 没有这个字段，回落默认值。
@@ -540,19 +452,6 @@ export const useApp = create<AppState>((set, get) => ({
      */
     const ac = settings.accentCustom || '';
     if (get().accentCustom !== ac) set({ accentCustom: ac });
-
-    /*
-     * 玻璃主题的底图模式与色系（v1.1.14）。
-     * 色系走 <html data-glass-tint>（CSS 按它选变量块），所以必须在这里就写 ——
-     * 启动时若用户上次选的是淡粉，界面第一帧就该是淡粉，不能等设置页。
-     * settings.json 被手改成非法值时回落 blue / wallpaper。
-     */
-    const gb: GlassBackdropMode = settings.glassBackdrop === 'tint' ? 'tint' : 'wallpaper';
-    const gt: GlassTintId = GLASS_TINTS.includes(settings.glassTint) ? settings.glassTint : 'blue';
-    paintGlassTint(gt);
-    if (get().glassBackdrop !== gb || get().glassTint !== gt) {
-      set({ glassBackdrop: gb, glassTint: gt });
-    }
 
     /*
      * 左侧功能栏的收起状态。
@@ -592,14 +491,6 @@ export const useApp = create<AppState>((set, get) => ({
     if (get().theme === theme) return;
     document.documentElement.setAttribute('data-theme', theme);
     set({ theme });
-    /*
-     * 透明玻璃主题要动**窗口本身**（无边框形态 vs 系统 overlay 按钮），这只有主进程能做。
-     * 所以切主题时顺带通知一声：进玻璃切到无边框形态，离开玻璃切回 overlay 形态。
-     * ⚠️ frame / titleBarOverlay 都是建窗参数，运行期改不回去 ——
-     *    跨形态时主进程会**按新形态重建主窗口**（保留位置与最大化状态），
-     *    同形态内的主题切换不受影响（见 electron/main.ts 的 applyGlassWindow）。
-     */
-    void window.adbApi?.setGlass(theme === 'glass');
   },
 
   /* ---------------- 主题色 ---------------- */
@@ -621,57 +512,6 @@ export const useApp = create<AppState>((set, get) => ({
   applyAccentCustom: (accentCustom) => {
     if (get().accentCustom === accentCustom) return;
     set({ accentCustom });
-  },
-
-  /* ---------------- 玻璃主题底图 ---------------- */
-  glassBackdrop: 'wallpaper',
-  glassTint: 'blue',
-  glassWall: null,
-
-  setGlassBackdrop: (glassBackdrop) => {
-    if (get().glassBackdrop === glassBackdrop) return;
-    /*
-     * 切到「主题色」模式时**立刻把壁纸丢掉**（置 null）。
-     * 这是「两种模式互斥」在状态层的落点：留着那张 data URL 的话，
-     * 切回壁纸模式时可能先渲染一张过期壁纸再刷新，看起来像闪了一下；
-     * 而且让「有壁纸 data URL」这件事与 mode 严格一一对应，读代码时不会有歧义。
-     */
-    set({ glassBackdrop, glassWall: glassBackdrop === 'tint' ? null : get().glassWall });
-  },
-
-  setGlassTint: (glassTint) => {
-    if (get().glassTint === glassTint) return;
-    paintGlassTint(glassTint);
-    set({ glassTint });
-  },
-
-  loadGlassWall: async () => {
-    try {
-      /*
-       * 🔴 返回的是 { ok, data, error } 信封（ipc.ts 的 wrap()），必须取 .data。
-       *    漏了这层会拿到整个信封对象当 data URL 用（表现：url.slice is not a function）。
-       */
-      const res = await window.adbApi?.grabDesktop?.();
-      const url = res && res.ok ? res.data : null;
-      set({ glassWall: typeof url === 'string' && url ? url : null });
-    } catch {
-      /* 抓不到就保持 null：CSS 会退回纯色底，不影响使用 */
-      set({ glassWall: null });
-    }
-  },
-
-  /* ---------------- 透明玻璃参数 ---------------- */
-  glassOpacity: 20,
-  glassRoughness: 45,
-
-  paintGlass: (opacity, roughness) => {
-    paintGlassVars(opacity, roughness);
-    set({ glassOpacity: opacity, glassRoughness: roughness });
-  },
-
-  setGlass: (opacity, roughness) => {
-    paintGlassVars(opacity, roughness);
-    set({ glassOpacity: opacity, glassRoughness: roughness });
   },
 
   /* ---------------- 左侧功能栏收起 ---------------- */

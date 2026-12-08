@@ -525,17 +525,6 @@ function NavList({
                     : undefined
                 }
               >
-                {/*
-                  放大版同款图标，只当底图（v1.1.17 明日方舟主题）：
-                  同一枚 svg 再渲染一次，CSS 放到 62px、灰化、压到 9% 不透明度，
-                  由外层 span 裁掉下半截，露出「上半个放大图标」当每一格的刻印。
-                  🔴 不用伪元素是因为图标是 React 节点、伪元素拿不到；
-                     不用 background-image 引 png 是因为要跟着图标集同步改。
-                  ⚠️ 除 arknights 外的主题靠 CSS display:none 关掉，DOM 常驻不影响它们。
-                */}
-                <span className="nav-ghost" aria-hidden="true">
-                  {item.icon}
-                </span>
                 <span className="nav-icon">{item.icon}</span>
                 <span className="nav-label">{item.label}</span>
                 {item.to === '/' && onlineCount > 0 && (

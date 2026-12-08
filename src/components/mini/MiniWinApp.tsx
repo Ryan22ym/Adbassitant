@@ -23,11 +23,8 @@ import './mini-win.css';
  * 业务状态（投屏 / 弱网 / 连点器 / logcat）**不在这里初始化**：
  * 它们的真相在主进程，各视图自己按需拉取 + 订阅推送，天然与主窗口一致。
  *
- * 🔴 不要调 `applyTheme`：那个 action 会顺手调 `setGlass` 通知主进程重建窗口，
- *    而玻璃形态是主窗口的事 —— 小窗跟着变会把主窗口拆了重建。
- *    这里只写 <html> 的 data-* 属性。
- * 🔴 玻璃主题在小窗里降级成深色：玻璃的观感依赖主窗口抓来的桌面底图
- *    （.glass-backdrop），小窗没有那张图，硬套只会得到一块灰玻璃。
+ * 🔴 不要调 `applyTheme`：那个 action 也会顺手把主题落进主窗口那份 store，
+ *    而小窗与主窗口是两个渲染进程 —— 这里只写 <html> 的 data-* 属性。
  */
 
 export default function MiniWinApp({ id }: { id: string }) {
@@ -83,12 +80,10 @@ export default function MiniWinApp({ id }: { id: string }) {
         if (settingsRes?.ok && settingsRes.data) {
           setSettings(settingsRes.data);
           /*
-           * 玻璃主题降级：不写 data-theme='glass'，改用深色。
-           * 其余主题（原神 / 明日方舟）是纯 CSS，小窗可以直接用。
+           * 🔴 这里不再做主题降级：setSettings 里的 isUiTheme 白名单已经把
+           *    老配置里摘除掉的主题（arknights / glass）判非法并回落浅色，
+           *    小窗与主窗口走同一条路，不会出现「主窗口浅色、小窗深色」。
            */
-          if (settingsRes.data.theme === 'glass') {
-            document.documentElement.setAttribute('data-theme', 'dark');
-          }
         }
         if (shared && typeof shared.currentSerial === 'string') {
           // 直接写 state：调 setCurrentSerial 会再上报一次（虽然主进程有等值闸门）
@@ -126,7 +121,12 @@ export default function MiniWinApp({ id }: { id: string }) {
         useApp.setState({ currentSerial: s.currentSerial });
       }
       if (s.theme) {
-        document.documentElement.setAttribute('data-theme', s.theme === 'glass' ? 'dark' : s.theme);
+        /*
+         * 🔴 直接写 s.theme，不再做 glass→dark 的降级：
+         *    老配置里的摘除主题（glass / arknights）没有对应 CSS 块，
+         *    会自然退回 :root 的默认浅色 —— 与主窗口的白名单回落结果一致。
+         */
+        document.documentElement.setAttribute('data-theme', s.theme);
       }
       if (s.accent) document.documentElement.setAttribute('data-accent', s.accent);
     });

@@ -185,7 +185,6 @@ import {
 } from './services/ai-export';
 import type { AiAgentStepEvent, AiChatRequest, AiExportRequest } from '../shared/types';
 import { getLogs, clearLogs, exportLogs, setLogPushSink, addLog, getLogDir } from './services/logger';
-import { getWallpaperDataURL, backdropPixelSize } from './services/wallpaper';
 import { getSettings, saveSettings, resolveDir, DEFAULT_LOGX_ROOT } from './services/settings';
 import { getUiConf, resolveUiConfDir } from './services/ui-conf';
 import { SIDEBAR_IDS } from '../shared/ui-conf';
@@ -284,13 +283,6 @@ function win(): BrowserWindow | null {
  * 与上面 settingsChangedHook 同一个理由，不直接 import main.ts ——
  * 那会形成 main → ipc → main 的循环依赖。
  */
-type GlassWindowHook = (on: boolean) => void;
-let glassWindowHook: GlassWindowHook | null = null;
-
-export function setGlassWindowHook(fn: GlassWindowHook) {
-  glassWindowHook = fn;
-}
-
 /**
  * 设置落盘后的副作用钩子（v1.1.9）。
  *
@@ -1631,43 +1623,10 @@ export function registerIpc() {
   );
 
   /*
-   * 透明玻璃主题（v1.1.13）：切换整窗 Acrylic。
-   *
-   * 为什么要走主进程而不是纯 CSS：CSS 的 backdrop-filter 只能模糊**渲染层
-   * 看得见的像素**，看不见桌面壁纸。参考图那种「后面就是桌面、还被磨砂糊住」
-   * 的效果只有系统级 backgroundMaterial:'acrylic' 能给。
-   *
-   * 由 main.ts 的 applyGlassWindow 实现（那里写了「单向可逆但不对称」的约束：
-   * 退出玻璃时 transparent/frame 改不回去，只能靠不透明背景色拉回观感）。
+   * 🔴 UI 2.0：自绘窗口按钮的四个通道（最小化 / 最大化切换 / 关闭 / 查最大化）
+   *    已随玻璃主题一起摘除 —— 它们只服务渲染层自绘的 macOS 风格交通灯，
+   *    而交通灯只存在于玻璃的无边框形态。现在窗口固定走系统 overlay 按钮。
    */
-  ipcMain.handle(
-    IPC.WINDOW_SET_GLASS,
-    wrap((_e, on: boolean) => {
-      glassWindowHook?.(!!on);
-      return true;
-    }),
-  );
-
-  /*
-   * 自绘窗口按钮（v1.1.13）。
-   *
-   * 玻璃主题是无边框窗口，系统标题栏连带它自带的三个按钮一起没了 ——
-   * 渲染层画三个 macOS 风格圆点，点下去调这三个通道执行真实动作。
-   * 普通主题下系统按钮仍在，这些通道不会被调用（调了也无害）。
-   */
-  ipcMain.handle(IPC.WINDOW_MINIMIZE, wrap(() => win()?.minimize() ?? false));
-  ipcMain.handle(
-    IPC.WINDOW_TOGGLE_MAX,
-    wrap(() => {
-      const w = win();
-      if (!w) return false;
-      if (w.isMaximized()) w.unmaximize();
-      else w.maximize();
-      return w.isMaximized();
-    }),
-  );
-  ipcMain.handle(IPC.WINDOW_CLOSE, wrap(() => win()?.close() ?? false));
-  ipcMain.handle(IPC.WINDOW_IS_MAX, wrap(() => win()?.isMaximized() ?? false));
 
   /*
    * 记录窗口大小（v1.1.16）。
@@ -1683,83 +1642,6 @@ export function registerIpc() {
       const w = win();
       if (!w) throw new Error('窗口尚未创建');
       return resetWindowSize(w);
-    }),
-  );
-
-  /*
-   * 抓一张桌面壁纸（v1.1.13 修正：「模拟玻璃」的底图来源）。
-   *
-   * 背景与取舍见 shared/types.ts 里 WINDOW_GRAB_DESKTOP 的注释。要点：
-   *   · Electron 在 Windows 10 上**不渲染 Acrylic**（上游 #48440），
-   *     transparent:true 的结果是「全透明 + 零模糊」，而 CSS backdrop-filter
-   *     在透明窗口里也采不到东西 —— 两套模糊全死。
-   *   · 所以改由主进程抓一张真实桌面，交给渲染层当页面内的「壁纸层」，
-   *     backdrop-filter 背后有实底，模糊才真正生效。
-   *
-   * 实现细节：
-   *   · 按**屏幕逻辑尺寸 × scaleFactor** 取图，保证与 CSS 像素一一对应
-   *     （本机 scaleFactor=1.25，取逻辑尺寸会得到模糊的缩略图）。
-   *   · 失败重试 3 次、间隔 300ms：DXGI Desktop Duplication 偶发失败，
-   *     单次失败不代表不可用。
-   *   · 全部失败回 null，渲染层退回纯色背景 —— 不能因为抓不到壁纸就白屏。
-   */
-  ipcMain.handle(
-    IPC.WINDOW_GRAB_DESKTOP,
-    wrap(async (event: any) => {
-      /*
-       * B4：底图按**调用窗口的内容尺寸**解码，而不是屏幕物理尺寸。
-       * 玻璃主题的窗口通常只有 1200×860（还不一定最大化），按 3200×1800 解码
-       * 等于给每屏多算 20MB 位图，而这 20MB 在后面 27px 的模糊下完全看不出来。
-       * 详见 services/wallpaper.ts 的 BACKDROP_SCALE。
-       */
-      const sender = event?.sender ? BrowserWindow.fromWebContents(event.sender) : null;
-      const cs = sender && !sender.isDestroyed() ? sender.getContentSize() : null;
-      /*
-       * 🔴 必须换算成**物理像素**再交给 wallpaper.ts：
-       *    `getContentSize()` 给的是 CSS 像素（本机 scaleFactor=1.25，1180 逻辑像素
-       *    对应 1475 物理像素）。少了这一步，底图分辨率会比屏幕实际需要低一档，
-       *    用户把模糊滑杆拉到最小时会明显看出放大插值的糊。
-       *    wallpaper.ts 内部再乘 BACKDROP_SCALE 做降档，两件事分开管。
-       */
-      let target: { width: number; height: number } | undefined;
-      if (cs) {
-        let dpr = 1;
-        try {
-          const b = sender!.getBounds();
-          dpr = screen.getDisplayNearestPoint({ x: b.x, y: b.y }).scaleFactor || 1;
-        } catch {
-          dpr = 1;
-        }
-        target = { width: Math.round(cs[0] * dpr), height: Math.round(cs[1] * dpr) };
-      }
-
-      /*
-       * v1.1.14 起优先读**壁纸文件本身**（见 services/wallpaper.ts）：
-       * 整屏截图会把图标 / 打开的窗口 / 任务栏一起透到玻璃底下，不是用户要的
-       * 「当前壁纸」。三级兜底：壁纸文件 → 注册表壁纸 → 整屏截图（旧行为）。
-       * 每次启动渲染层都会重新来拿一次，自然满足「每次重启时更新」。
-       */
-      const wall = await getWallpaperDataURL(target);
-      if (wall) return wall;
-
-      // 兜底截图同样降档：缩略图直接生成为目标尺寸，别先抓全屏再缩
-      const { width: w, height: h } = backdropPixelSize(target);
-      for (let i = 0; i < 3; i++) {
-        try {
-          const srcs = await desktopCapturer.getSources({
-            types: ['screen'],
-            thumbnailSize: { width: w, height: h },
-          });
-          const shot = srcs[0]?.thumbnail;
-          if (shot && !shot.isEmpty()) {
-            return shot.toDataURL();
-          }
-        } catch {
-          /* 单次失败继续重试 */
-        }
-        await new Promise((r) => setTimeout(r, 300));
-      }
-      return null;
     }),
   );
 

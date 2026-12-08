@@ -47,11 +47,6 @@ import './pages/AiPage.css';
  */
 import './styles/theme-genshin.css';
 /*
- * 透明玻璃主题（v1.1.13）：同样必须排在 global.css 之后，理由同上。
- * 它与原神是两套互斥的 data-theme 值，谁后加载不影响对方（永远只有一个命中）。
- */
-import './styles/theme-glass.css';
-/*
  * 投屏窗口的功能栏（v1.1.22）。
  * 最后一个加载：它要把该窗口的 body 底色整个抹掉（透明小窗），
  * 排在主题之后才压得住 --bg-app 那一层。作用域限定在 [data-win='mirror-bar']，

@@ -163,8 +163,7 @@ adb-assistant-v0.9/
 │   ├── store/app.ts           # Zustand 全局状态
 │   ├── lib/                   # ipc 封装、格式化工具
 │   └── styles/               # global.css 设计系统变量（浅/深色 × 7 套主题色）
-│                             # theme-genshin.css / theme-arknights.css / theme-glass.css
-│                             # 独立主题（都挂在 data-theme 上，与主题色是两个正交轴；方舟入口暂收起）
+│                             # theme-genshin.css 独立主题（挂在 data-theme 上，与主题色是两个正交轴）
 │
 ├── bin/                       # adb / scrcpy 等二进制（运行时资源）
 ├── android/                   # 弱网 VPN 与屏幕录制采集 App 源码（编译产物进 bin/）
@@ -179,7 +178,6 @@ adb-assistant-v0.9/
 - **日志即基础设施**：所有 adb 调用都走 `runAdb()`，自动记录命令、耗时与输出，与「一键导出」天然打通。
 - **纯逻辑独立成文件**：安装包归类规则放 `shared/packages.ts`，不 import `fs` —— 主进程要用、界面要预览、验收脚本要直跑，三边共用且能被渲染层打包。
 - **设计系统**：颜色 / 圆角 / 阴影全部走 CSS 变量，深浅色与 7 套主题色只需覆盖变量表；第 8 项「自定义色」没有变量表 —— 它由 `src/lib/accent-custom.ts` 从用户选的一个色值**现算**出十几个变量，以内联自定义属性写到 `<html>` 上（内联优先级最高，盖过所有变量块）。
-- **玻璃主题的底图有「壁纸 / 主题色」两种来源，**互斥**（产品要求）：`GlassBackdropMode` 是个枚举而不是两个开关 —— 两个开关必然出现「都开 / 都关」这两种没意义的状态。主题色模式不抓桌面，底图由 `theme-glass.css` 的 `[data-glass-tint]` 现画一张低饱和渐变（淡蓝 / 淡粉 / 雅灰 / 珍珠白）。
 - **主题色管到窗口标题栏**：Windows 原生标题栏不跟应用主题色，所以用 `titleBarStyle:'hidden'` 自绘顶部带子，底色由侧栏色与内容区色 `color-mix()` 混出的第三档。回传主进程前须先归一成 `#rrggbb`（`getComputedStyle` 会把 `color-mix()` 序列化成 `color(srgb …)`）。高度三处必须一致，且**只能比系统标题栏高、不能更矮**。
 
 ---
