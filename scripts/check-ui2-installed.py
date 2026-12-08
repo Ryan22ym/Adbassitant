@@ -123,20 +123,21 @@ for k in ('setGlass', 'grabDesktop'):
        f'{hits}（只允许 preload.js / types.js 的说明注释）')
 
 # ---------------- C. 装的是不是刚打的那份 ----------------
-cands = [d for d in os.listdir(ROOT) if d.startswith('out-') and 'ui2' in d]
-cands.sort(key=lambda d: os.path.getmtime(os.path.join(ROOT, d)), reverse=True)
-if cands:
-    latest = cands[0]
-    built = os.path.join(ROOT, latest, 'win-unpacked', 'resources', 'app.asar')
-    if os.path.exists(built):
-        h1 = hashlib.sha256(open(built, 'rb').read()).hexdigest()
-        h2 = hashlib.sha256(raw).hexdigest()
-        ok('C  已装 asar 与最新产物逐字节一致', h1 == h2,
-           f'{latest}  {h1[:16]}… vs 已装 {h2[:16]}…')
-    else:
-        ok('C  已装 asar 与最新产物逐字节一致', False, f'{latest} 里没有 app.asar')
+# 🔴 基准必须是「package.json 版本号对应的那份产物」，不能按 mtime 猜：
+#    上一轮本地验收留下的 out-v1.1.33-ui2c 时间戳更新，按 mtime 会挑错，
+#    装的是 1.2.0 却拿 1.1.33 的产物比 —— 报一个毫无意义的 FAIL。
+pkg_version = json.load(open(os.path.join(ROOT, 'package.json'),
+                             encoding='utf-8')).get('version')
+want_dir = f'out-v{pkg_version}'
+built = os.path.join(ROOT, want_dir, 'win-unpacked', 'resources', 'app.asar')
+if os.path.exists(built):
+    h1 = hashlib.sha256(open(built, 'rb').read()).hexdigest()
+    h2 = hashlib.sha256(raw).hexdigest()
+    ok(f'C  已装 asar 与 {want_dir} 产物逐字节一致', h1 == h2,
+       f'{h1[:16]}… vs 已装 {h2[:16]}…')
 else:
-    ok('C  已装 asar 与最新产物逐字节一致', False, '找不到 out-*ui2* 产物目录')
+    ok(f'C  已装 asar 与 {want_dir} 产物逐字节一致', False,
+       f'找不到 {built}（先跑 build.py --out {want_dir}）')
 
 # Conf 保护（NSIS 覆盖安装会删掉整个 Conf/）
 conf = os.path.join(INSTALL_DIR, 'Conf')
