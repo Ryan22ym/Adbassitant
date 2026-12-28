@@ -141,6 +141,9 @@ const FIXED_ACCENT_NOTE: Partial<Record<'genshin', string>> = {
  * ⚠️ 发版改 package.json version 时，这里同步加一条（漏加会回退到默认文案）。
  */
 const VERSION_NOTES: Record<string, string> = {
+  '1.2.1':
+    '1. 修复投屏窗口双击点亮手机屏幕失效的问题\n' +
+    '2. 修复安装 AAB 时报「找不到已连接设备」的问题\n',
   '1.2.0':
     '1. 新增键盘焦点环：按 Tab 走一遍，每个按钮、输入框都会有一圈高亮边框\n' +
     '2. 新增按钮按压反馈：点下去有轻微的缩放与加深，不再是「点了没反应」\n' +

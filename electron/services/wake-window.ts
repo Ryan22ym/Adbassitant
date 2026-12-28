@@ -24,6 +24,17 @@
  *    这里把逻辑全写在 Add-Type 编译的 C# 里（钩子回调是原生速度），PowerShell
  *    只当宿主。常驻约 30~50MB 内存，和它省下的手工操作比很划算。
  *
+ * 🔴🔴 **adb 必须连我们自己的 server 端口**（2026-12-14 修的失效 bug）：
+ *    C# 里起的 adb 原本继承的是 PowerShell 的环境，而 Electron 那边 spawn
+ *    PowerShell 时没传 adbEnv() —— 于是这次 adb 默认连 5037，而真机挂在
+ *    5038 那份 server 上（5037 是模拟器/系统 adb 的），报
+ *    `adb.exe: device '<serial>' not found`，钩子看着一切正常、就是点不亮。
+ *    现在两头都钉：spawn PowerShell 传 adbEnv()，生成的 .ps1 开头再显式
+ *    `$env:ADB_SERVER_SOCKET`（端口只锁一次不会漂移，等于双保险）。
+ * 🔴 但**别**在 C# 里写 `ProcessStartInfo.EnvironmentVariables[...]`：本机
+ *    同时存在 HTTPS_PROXY / https_proxy，那个 StringDictionary 枚举父环境时
+ *    直接抛「已添加项。字典中的关键字…」，wake 全链路 fail（实测）。
+ *
  * 🔴 三个必须踩对的坑（都是实测出来的，改代码前先看）：
  *   ① **DPI**：125% 缩放下 PowerShell 默认 DPI-unaware，钩子拿到的 pt 是物理像素，
  *      而 GetWindowRect / WindowFromPoint 按虚拟化坐标算 —— 判定会全部落空
@@ -43,7 +54,7 @@ import { ChildProcess, spawn } from 'child_process';
 import { unlinkSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { adbPath, log } from './adb';
+import { adbEnv, adbPath, log } from './adb';
 
 /** 钩子就绪的标志行（C# 里 Note() 写进日志文件，这里靠它判断装没装上） */
 const READY_MARK = 'ready';
@@ -66,6 +77,8 @@ function psScript(opts: {
   ownerPid: number;
   adb: string;
   serial: string;
+  /** `tcp:localhost:<port>`，必须与主进程 adbEnv() 给的一致 */
+  socket: string;
   logPath: string;
   dblMs: number;
   tolPx: number;
@@ -129,16 +142,16 @@ public static class AdbWakeDblClick
     static IntPtr _hook = IntPtr.Zero;
     static IntPtr _target = IntPtr.Zero;
     static uint _targetPid;
-    static string _adb, _serial, _logPath;
+    static string _adb, _serial, _socket, _logPath;
     static int _dblMs = 450, _tolPx = 8;
     static int _lastTick, _lastX, _lastY;
     static int _busy;
 
     public static int Run(int targetPid, int ownerPid, string adb, string serial,
-                          string logPath, int dblMs, int tolPx)
+                          string socket, string logPath, int dblMs, int tolPx)
     {
         _targetPid = (uint)targetPid;
-        _adb = adb; _serial = serial; _logPath = logPath;
+        _adb = adb; _serial = serial; _socket = socket; _logPath = logPath;
         if (dblMs > 0) _dblMs = dblMs;
         if (tolPx > 0) _tolPx = tolPx;
 
@@ -155,7 +168,7 @@ public static class AdbWakeDblClick
         }
 
         _target = FindTarget();
-        Note("ready target=" + targetPid + " hwnd=" + _target);
+        Note("ready target=" + targetPid + " hwnd=" + _target + " socket=" + _socket);
 
         MSG m; int r;
         while ((r = GetMessage(out m, IntPtr.Zero, 0, 0)) > 0)
@@ -271,13 +284,21 @@ public static class AdbWakeDblClick
 }
 `;
 
+  // 🔴 端口必须在 PowerShell 这一层就摆好，别在 C# 里碰
+  //    ProcessStartInfo.EnvironmentVariables：本机环境同时存在 HTTPS_PROXY 与
+  //    https_proxy 时，那个 StringDictionary 枚举父环境会直接抛
+  //    「已添加项。字典中的关键字:"HTTPS_PROXY"…所添加的关键字:"https_proxy"」，
+  //    整条 wake 链路 fail（实测 2026-12-14）。$env: 走 PowerShell 自己的
+  //    环境块，子进程照样继承，不踩这个坑。
   return `$ErrorActionPreference = 'SilentlyContinue'
+${opts.socket ? `$env:ADB_SERVER_SOCKET = ${psQuote(opts.socket)}` : ''}
+Remove-Item Env:ANDROID_ADB_SERVER_PORT -ErrorAction SilentlyContinue
 Add-Type -TypeDefinition @'
 ${csharp}
 '@
 [AdbWakeDblClick]::Run(${opts.targetPid}, ${opts.ownerPid}, ${psQuote(opts.adb)}, ${psQuote(
     opts.serial,
-  )}, ${psQuote(opts.logPath)}, ${opts.dblMs}, ${opts.tolPx})
+  )}, ${psQuote(opts.socket)}, ${psQuote(opts.logPath)}, ${opts.dblMs}, ${opts.tolPx})
 `;
 }
 
@@ -309,6 +330,10 @@ export function startWakeWatch(targetPid: number, serial: string): void {
   const logPath = join(tmpdir(), `adb-assistant-wake-${stamp}.log`);
   const scriptPath = join(tmpdir(), `adb-assistant-wake-${stamp}.ps1`);
 
+  // 🔴 端口在这一刻锁定，之后不会漂移；C# 里拿它给 adb 定 server
+  const env = adbEnv();
+  const socket = String(env.ADB_SERVER_SOCKET || '');
+
   try {
     // 🔴 必须带 BOM：Windows PowerShell 5.1 对无 BOM 文件按 ANSI 读，
     //    内联的 adb 路径若含中文会被解成乱码（开发机路径就有）。
@@ -317,6 +342,7 @@ export function startWakeWatch(targetPid: number, serial: string): void {
       ownerPid: process.pid,
       adb: adbPath(),
       serial,
+      socket,
       logPath,
       dblMs: 450,
       tolPx: 8,
@@ -340,7 +366,7 @@ export function startWakeWatch(targetPid: number, serial: string): void {
         '-File',
         scriptPath,
       ],
-      { windowsHide: true, stdio: 'ignore', detached: false },
+      { windowsHide: true, stdio: 'ignore', detached: false, env },
     );
   } catch (e) {
     log('warn', '投屏', `双击亮屏启动失败：${(e as Error).message}`);

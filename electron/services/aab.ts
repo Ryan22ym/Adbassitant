@@ -60,7 +60,7 @@ import {
 } from 'fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'path';
 import { tmpdir } from 'os';
-import { adbPath, adbEnv, binDir, log, runAdb } from './adb';
+import { adbPath, adbEnv, adbServerPort, binDir, log, runAdb } from './adb';
 import { readAabInfo } from './apk';
 import { findJava, javaVersionOk, describeJava, JavaInfo } from './java';
 import { resolveSigning } from './aab-signing';
@@ -362,6 +362,20 @@ async function signingArgs(override?: Partial<AabSigningConfig>): Promise<{
 /* bundletool 调用                                                     */
 /* ------------------------------------------------------------------ */
 
+/**
+ * bundletool 用的 ddmlib 不认 ADB_SERVER_SOCKET，只读 ANDROID_ADB_SERVER_PORT
+ * （缺省 5037）来决定连哪个 adb server。本程序从 1.1.33 起把 server 放在
+ * 私有端口（5038），adbEnv() 又特意删了 ANDROID_ADB_SERVER_PORT —— 于是
+ * bundletool 连到 5037 的空 server，报 `No connected devices found`。
+ * 给 java 进程补上端口，让它和 ADB_SERVER_SOCKET 指向同一个 server。
+ */
+function bundletoolEnv(): NodeJS.ProcessEnv {
+  const env = adbEnv();
+  const m = /^tcp:[^:]+:(\d+)$/i.exec((env.ADB_SERVER_SOCKET || '').trim());
+  env.ANDROID_ADB_SERVER_PORT = m ? m[1] : String(adbServerPort());
+  return env;
+}
+
 interface RunResult {
   code: number;
   stdout: string;
@@ -375,7 +389,7 @@ function runJava(
   timeoutMs: number,
 ): Promise<RunResult> {
   return new Promise((resolve) => {
-    const child = spawn(java, args, { windowsHide: true, env: adbEnv() });
+    const child = spawn(java, args, { windowsHide: true, env: bundletoolEnv() });
     let stdout = '';
     let stderr = '';
     let done = false;
