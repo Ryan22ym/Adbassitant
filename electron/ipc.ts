@@ -60,8 +60,11 @@ import {
 import {
   startMirror,
   stopMirror,
+  restartMirror,
+  isMirrorRunning,
   getMirrorStatus,
 } from './services/mirror';
+import { saveReplayNow } from './services/replay';
 import {
   clearMirrorPins,
   getMirrorBarState,
@@ -560,6 +563,41 @@ export function registerIpc() {
   ipcMain.handle(
     IPC.MIRROR_BAR_REENTER,
     wrap((_e, mode: 'soft' | 'hard') => reenterMirrorApp(mode === 'hard' ? 'hard' : 'soft')),
+  );
+  /*
+   * 即时回放（v1.2.2）。
+   * 开关落盘后，如果正在投屏必须重启实例：scrcpy 的 --record 只能启动时给，
+   * 运行中没法加/摘录制（见 mirror.ts 的 restartMirror）。
+   */
+  ipcMain.handle(
+    IPC.MIRROR_BAR_SET_REPLAY,
+    wrap(async (_e, on: boolean) => {
+      const next = !!on;
+      saveSettings({ replayEnabled: next });
+      if (isMirrorRunning()) {
+        await restartMirror();
+        log('info', '回放', next ? '即时回放已开启（投屏实例已重启以挂载录制）' : '即时回放已关闭（投屏实例已重启）');
+      } else {
+        log('info', '回放', next ? '即时回放已开启（下次投屏开始录制）' : '即时回放已关闭');
+      }
+      return getMirrorBarState();
+    }),
+  );
+  /*
+   * 手动保存回放：导出成功后自动在资源管理器里定位到文件（v1.2.2，与录屏「录完定位」一致）。
+   * 只跟手动保存走；意外中断自动保存 / 启动补存是后台行为，不抢前台窗口。
+   */
+  ipcMain.handle(
+    IPC.MIRROR_BAR_SAVE_REPLAY,
+    wrap(async () => {
+      const r = await saveReplayNow();
+      try {
+        shell.showItemInFolder(r.path);
+      } catch {
+        /* 打开资源管理器失败不影响保存结果 */
+      }
+      return r;
+    }),
   );
 
   /* ---------------- 文件 ---------------- */

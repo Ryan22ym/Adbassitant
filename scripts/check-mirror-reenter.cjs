@@ -153,25 +153,29 @@ async function run() {
     const n = await bw.webContents
       .executeJavaScript(`document.querySelectorAll('.mbar-btn').length`)
       .catch(() => 0);
-    if (n >= 4) break;
+    if (n >= 6) break;
   }
 
-  log('[2] DOM：四个按钮，最上面两个是 重进 / 强重进');
+  log('[2] DOM：六个按钮，最上面两个是 重进 / 强重进');
   const dom = await bw.webContents.executeJavaScript(`(() => {
     const btns = [...document.querySelectorAll('.mbar-btn')];
     const order = btns.map((el) =>
       el.hasAttribute('data-mbar-reenter')
         ? el.getAttribute('data-mbar-reenter')
-        : el.hasAttribute('data-mbar-plane')
-          ? 'plane'
-          : el.hasAttribute('data-mbar-pin')
-            ? 'pin'
-            : '?',
+        : el.hasAttribute('data-mbar-replay')
+          ? 'replay'
+          : el.hasAttribute('data-mbar-replay-save')
+            ? 'save'
+            : el.hasAttribute('data-mbar-plane')
+              ? 'plane'
+              : el.hasAttribute('data-mbar-pin')
+                ? 'pin'
+                : '?',
     );
     return { count: btns.length, order: order.join(',') };
   })()`);
-  ok('功能栏有 4 个按钮', dom.count === 4, dom);
-  ok('顺序：重进 → 强重进 → 飞行 → pin', dom.order === 'soft,hard,plane,pin', dom);
+  ok('功能栏有 6 个按钮', dom.count === 6, dom);
+  ok('顺序：重进 → 强重进 → 回放 → 保存回放 → 飞行 → pin', dom.order === 'soft,hard,replay,save,plane,pin', dom);
 
   log('[3] 把靶子应用切到前台');
   shell(dev.serial, 'shell', 'monkey', '-p', TARGET, '-c', 'android.intent.category.LAUNCHER', '1');

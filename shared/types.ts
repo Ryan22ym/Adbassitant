@@ -265,6 +265,22 @@ export interface MirrorBarState {
    * 点按钮时先乐观翻转，1.2s 后再读一次校准（见 mirror-bar.ts 的 setMirrorAirplane）。
    */
   airplane: boolean;
+  /** 即时回放开关（v1.2.2）：设置里持久化的那个值 */
+  replayOn: boolean;
+  /** 当前投屏实例是不是正在往缓存写回放（= 有可保存的内容） */
+  replayRecording: boolean;
+}
+
+/** 即时回放手动保存的结果（功能栏「保存回放」） */
+export interface ReplaySaveResult {
+  /** 导出到正式保存目录的文件路径（.mkv） */
+  path: string;
+  /** 片段时长（秒） */
+  durationSec: number;
+  /** true = 按回放时长裁剪过；false = 整段为单片长不超过回放时长或兜底整段复制 */
+  trimmed: boolean;
+  /** true = 缓存解析失败，兜底整段保存 */
+  fallback: boolean;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1472,6 +1488,22 @@ export interface AppSettings {
    */
   mirrorPinRecords: MirrorPinRecordMap;
 
+  /*
+   * 即时回放（方案一：投屏 scrcpy 边投边录 mkv 缓存，v1.2.2）
+   */
+  /**
+   * 即时回放开关（功能栏上的那颗按钮切换）。
+   * 开着时投屏启动会自动挂 `--record 缓存 mkv`；关闭时下次投屏不再录。
+   * 默认 false —— 会持续写盘，不擅自替用户开。
+   */
+  replayEnabled: boolean;
+  /** 回放时长（分钟，1~60，默认 20）：保存时裁最近这么多分钟 */
+  replayMinutes: number;
+  /** 回放缓存目录（空串 = userData/replay-cache），只保留当前一次投屏的一份缓存 */
+  replayCacheDir: string;
+  /** 回放保存目录（空串 = 系统视频/ADB助手），手动保存与意外中断都写到这里 */
+  replaySaveDir: string;
+
   /* ---------------- 导航增强（v1.1.27） ---------------- */
 
   /**
@@ -2089,6 +2121,13 @@ export const IPC = {
    *   'hard' = 结束进程再启动（冷启动）
    */
   MIRROR_BAR_REENTER: 'mirrorBar:reenter',
+  /**
+   * 即时回放（v1.2.2）：
+   *   SET_REPLAY  = 开关（开/关都会落盘；若正在投屏，会重启投屏实例以挂载/卸载 --record）
+   *   SAVE_REPLAY = 把缓存最近 N 分钟导出到正式保存目录（点击即保存，无确认）
+   */
+  MIRROR_BAR_SET_REPLAY: 'mirrorBar:setReplay',
+  MIRROR_BAR_SAVE_REPLAY: 'mirrorBar:saveReplay',
 
   /* 文件 */
   FILE_PUSH: 'file:push',

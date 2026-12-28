@@ -2,7 +2,7 @@
  * 真机回归：功能栏的飞行模式按钮（v1.1.28，2026-11-20）。
  *
  * 守的是一串「看不见的行为」：
- *   ① 功能栏窗口高度 = 4 个 slot（224 DIP），DOM 里真有四个按钮、
+ *   ① 功能栏窗口高度 = 6 个 slot（336 DIP），DOM 里真有六个按钮、
  *      顺序是 重进 → 强重进 → 飞行 → pin、竖排（flex-direction: column）
  *   ② 点一下开飞行模式：手机真的进了飞行模式（cmd connectivity 查询为准），
  *      状态推回按钮 → data-mbar-plane='1'
@@ -167,12 +167,14 @@ async function run() {
     if (n >= 2) break;
   }
 
-  log('[2] DOM：四个按钮、竖排、顺序 重进 → 强重进 → 飞行 → pin');
+  log('[2] DOM：六个按钮、竖排、顺序 重进 → 强重进 → 回放 → 保存回放 → 飞行 → pin');
   const dom = await bw.webContents.executeJavaScript(`(() => {
     const root = document.querySelector('.mbar');
     const btns = [...document.querySelectorAll('.mbar-btn')];
     const kindOf = (el) => {
       if (el.hasAttribute('data-mbar-reenter')) return el.getAttribute('data-mbar-reenter');
+      if (el.hasAttribute('data-mbar-replay')) return 'replay';
+      if (el.hasAttribute('data-mbar-replay-save')) return 'save';
       if (el.hasAttribute('data-mbar-plane')) return 'plane';
       if (el.hasAttribute('data-mbar-pin')) return 'pin';
       return '?';
@@ -184,12 +186,12 @@ async function run() {
       order: btns.map(kindOf).join(','),
     };
   })()`);
-  ok('功能栏有 4 个按钮', dom.count === 4, dom);
+  ok('功能栏有 6 个按钮', dom.count === 6, dom);
   ok('竖排（flex-direction: column）', dom.dir === 'column', dom);
-  ok('顺序：重进 → 强重进 → 飞行 → pin', dom.order === 'soft,hard,plane,pin', dom);
+  ok('顺序：重进 → 强重进 → 回放 → 保存回放 → 飞行 → pin', dom.order === 'soft,hard,replay,save,plane,pin', dom);
 
   const b = bw.getBounds();
-  ok('窗口高度 224 DIP（4 × 56）', Math.abs(b.height - 224) <= 1, b);
+  ok('窗口高度 336 DIP（6 × 56）', Math.abs(b.height - 336) <= 1, b);
 
   log('[3] 开飞行模式');
   const on = await bar.setMirrorAirplane(true);

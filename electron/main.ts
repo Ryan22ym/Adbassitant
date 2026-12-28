@@ -15,6 +15,7 @@ import {
 import { listDevices, log, binDir, initAdbServer, adbServerPort, adbServerDecision } from './services/adb';
 import { getMirrorStatus, startMirror } from './services/mirror';
 import { attachMirrorBar, detachMirrorBar, syncMirrorBarSetting } from './services/mirror-bar';
+import { abortReplayOnQuit, recoverReplayCache } from './services/replay';
 import { hideMirrorSplash } from './services/mirror-splash';
 import { stopWakeWatch } from './services/wake-window';
 import { getSettings } from './services/settings';
@@ -491,6 +492,16 @@ app.whenReady().then(async () => {
       } catch (e) {
         log('warn', '弱网', `残留会话恢复失败：${(e as Error).message}`);
       }
+
+      /*
+       * 即时回放残留恢复（v1.2.2）：上次应用崩溃 / 断电时缓存里可能还留着正在录的回放
+       * （active.json 标记还在），这里补存到正式保存目录并清空缓存。
+       */
+      try {
+        await recoverReplayCache();
+      } catch (e) {
+        log('warn', '回放', `回放缓存恢复失败：${(e as Error).message}`);
+      }
     }, 300);
   });
 
@@ -587,6 +598,12 @@ app.on('before-quit', () => {
   detachMirrorBar(true);
   /* 「正在投屏」提示牌（v1.1.23）：退出时若还在等首帧，顺手收掉 */
   hideMirrorSplash();
+  /*
+   * 即时回放（v1.2.2）：正常退出不保存未导出的缓存（要保存得手动点「保存回放」）。
+   * 清掉标记后下次启动就不会把这次正常退出误判成「意外中断」补存。
+   * 真正的崩溃/断电走不到这里，标记还在，由启动时的 recoverReplayCache() 补存。
+   */
+  abortReplayOnQuit();
 });
 
 let quitting = false;

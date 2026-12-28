@@ -12,11 +12,13 @@ import type { MirrorBarState } from '@shared/types';
  * 所以这个组件绝不能带主界面的外壳（侧栏 / 标题栏 / toast），
  * 根节点只有一列竖排的按钮，背景全透明（见 styles/mirror-bar.css）。
  *
- * 四个按钮，从上到下：
+ * 六个按钮，从上到下（v1.2.2 起）：
  *   ① 重进（v1.1.33）：当前前台应用切后台再拉回来（热启动，不杀进程）。
  *   ② 强重进（v1.1.33）：先结束进程再拉起（冷启动）。
- *   ③ 飞行模式（v1.1.28）：点一次开，再点一次关；开着时琥珀色点亮。
- *   ④ pin：钉住 / 解除投屏窗口。位置、置顶、锁尺寸全在主进程（Win32）里办。
+ *   ③ 即时回放开关（v1.2.2）：开 = 投屏边投边录缓存（点亮为红色）；切换会重启投屏实例。
+ *   ④ 保存回放（v1.2.2）：点击即保存最近 N 分钟到正式保存目录，成功绿闪/失败红闪。
+ *   ⑤ 飞行模式（v1.1.28）：点一次开，再点一次关；开着时琥珀色点亮。
+ *   ⑥ pin：钉住 / 解除投屏窗口。位置、置顶、锁尺寸全在主进程（Win32）里办。
  */
 export default function MirrorBar() {
   const [state, setState] = useState<MirrorBarState | null>(null);
@@ -27,10 +29,17 @@ export default function MirrorBar() {
   /** 刚失败的重进动作，闪一下红边告诉用户没成功（功能栏里没有 toast） */
   const [reenterFail, setReenterFail] = useState<'soft' | 'hard' | null>(null);
   const failTimer = useRef<number | null>(null);
+  /** 即时回放开关切换中（会重启投屏，功能栏会在重启期间被拆掉重建） */
+  const [replayBusy, setReplayBusy] = useState(false);
+  /** 保存回放中 / 刚保存的结果（绿闪成功、红闪失败，功能栏没有 toast） */
+  const [saveBusy, setSaveBusy] = useState(false);
+  const [saveFlash, setSaveFlash] = useState<'ok' | 'fail' | null>(null);
+  const saveFlashTimer = useRef<number | null>(null);
 
   useEffect(
     () => () => {
       if (failTimer.current) window.clearTimeout(failTimer.current);
+      if (saveFlashTimer.current) window.clearTimeout(saveFlashTimer.current);
     },
     [],
   );
@@ -58,6 +67,8 @@ export default function MirrorBar() {
    * 主进程也会拦（见 mirror-bar.ts 的 isWirelessSerial），这里只管置灰。
    */
   const wireless = isWireless(state?.serial);
+  const replayOn = !!state?.replayOn;
+  const replayRec = !!state?.replayRecording;
 
   const toggle = async () => {
     if (busy || !ready) return;
@@ -113,6 +124,45 @@ export default function MirrorBar() {
     }
   };
 
+  /**
+   * 即时回放开关（v1.2.2）。
+   * 主进程会把开关落盘，并在投屏中重启 scrcpy 实例来挂载/卸载缓存录制
+   * —— 功能栏窗口会在重启期间被拆掉重建，这里不用管返回值之后的事。
+   */
+  const toggleReplay = async () => {
+    if (replayBusy || !ready) return;
+    setReplayBusy(true);
+    try {
+      const res = await window.adbApi.setMirrorReplay(!replayOn);
+      if (res?.ok && res.data) setState(res.data as MirrorBarState);
+    } catch {
+      /* 失败以主进程推送为准 */
+    } finally {
+      setReplayBusy(false);
+    }
+  };
+
+  const flashSave = (kind: 'ok' | 'fail') => {
+    setSaveFlash(kind);
+    if (saveFlashTimer.current) window.clearTimeout(saveFlashTimer.current);
+    saveFlashTimer.current = window.setTimeout(() => setSaveFlash(null), 1100);
+  };
+
+  /** 保存回放：点击即保存（不弹确认），结果靠按钮绿闪/红闪反馈 */
+  const saveReplay = async () => {
+    if (saveBusy || !ready || !replayRec) return;
+    setSaveBusy(true);
+    setSaveFlash(null);
+    try {
+      const res = await window.adbApi.saveMirrorReplay();
+      flashSave(res?.ok ? 'ok' : 'fail');
+    } catch {
+      flashSave('fail');
+    } finally {
+      setSaveBusy(false);
+    }
+  };
+
   if (!state?.enabled || !ready) return null;
 
   return (
@@ -143,6 +193,34 @@ export default function MirrorBar() {
         data-mbar-fail={reenterFail === 'hard' ? '1' : '0'}
       >
         <ReenterIcon force />
+      </button>
+
+      <button
+        type="button"
+        className="mbar-btn"
+        onClick={toggleReplay}
+        disabled={replayBusy}
+        aria-pressed={replayOn}
+        aria-label={replayOn ? '关闭即时回放' : '开启即时回放'}
+        title={replayOn ? '关闭即时回放' : '开启即时回放'}
+        data-mbar-replay={replayOn ? '1' : '0'}
+        data-mbar-busy={replayBusy ? '1' : '0'}
+      >
+        <ReplayIcon />
+      </button>
+
+      <button
+        type="button"
+        className="mbar-btn"
+        onClick={saveReplay}
+        disabled={saveBusy || !replayRec}
+        aria-label="保存回放"
+        title={replayRec ? '保存回放' : '即时回放未开启'}
+        data-mbar-replay-save="1"
+        data-mbar-save-busy={saveBusy ? '1' : '0'}
+        data-mbar-save-flash={saveFlash ?? '0'}
+      >
+        <SaveClipIcon />
       </button>
 
       <button
@@ -235,6 +313,53 @@ function PlaneIcon({ active }: { active: boolean }) {
       aria-hidden="true"
     >
       <path d="M12 2.2c-.83 0-1.5.67-1.5 1.5v5.1l-8.5 5.1v2l8.5-2.7v4.7l-2.2 1.6v1.6l3.7-.9 3.7.9v-1.6l-2.2-1.6v-4.7l8.5 2.7v-2l-8.5-5.1V3.7c0-.83-.67-1.5-1.5-1.5Z" />
+    </svg>
+  );
+}
+
+/**
+ * 即时回放：逆时针绕一圈的时钟（"history" 语义）。
+ * 和重进那枚顺时针箭头区分开 —— 一个带表针、一个带箭头尾巴。
+ */
+function ReplayIcon() {
+  return (
+    <svg
+      className="mbar-icon"
+      viewBox="0 0 24 24"
+      width="20"
+      height="20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+      <path d="M3 3v5h5" />
+      <path d="M12 7v5l3.6 2" />
+    </svg>
+  );
+}
+
+/** 保存回放：向下的箭头落进托盘（"存下来"） */
+function SaveClipIcon() {
+  return (
+    <svg
+      className="mbar-icon"
+      viewBox="0 0 24 24"
+      width="20"
+      height="20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 4v10" />
+      <path d="M8 10.2l4 4 4-4" />
+      <path d="M5 19h14" />
     </svg>
   );
 }

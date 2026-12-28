@@ -40,6 +40,8 @@ const IPC = {
   MIRROR_BAR_CLEAR_PINS: 'mirrorBar:clearPins',
   MIRROR_BAR_SET_AIRPLANE: 'mirrorBar:setAirplane',
   MIRROR_BAR_REENTER: 'mirrorBar:reenter',
+  MIRROR_BAR_SET_REPLAY: 'mirrorBar:setReplay',
+  MIRROR_BAR_SAVE_REPLAY: 'mirrorBar:saveReplay',
   FILE_PUSH: 'file:push',
   FILE_PULL: 'file:pull',
   FILE_PICK: 'file:pick',
@@ -324,6 +326,10 @@ const api = {
   setMirrorAirplane: (on: boolean) => invoke(IPC.MIRROR_BAR_SET_AIRPLANE, on),
   /** 重进当前前台应用（v1.1.33）：soft = 切后台再回前台，hard = 杀进程冷启动 */
   reenterMirrorApp: (mode: 'soft' | 'hard') => invoke(IPC.MIRROR_BAR_REENTER, mode),
+  /** 即时回放开关（v1.2.2）：开/关都会落盘，投屏中切换会重启投屏实例以生效 */
+  setMirrorReplay: (on: boolean) => invoke(IPC.MIRROR_BAR_SET_REPLAY, on),
+  /** 保存回放（v1.2.2）：导出最近 N 分钟到正式保存目录，点击即保存 */
+  saveMirrorReplay: () => invoke(IPC.MIRROR_BAR_SAVE_REPLAY),
 
   /* 文件 */
   pickFiles: (multi = true, filters?: any[]) => invoke(IPC.FILE_PICK, multi, filters),

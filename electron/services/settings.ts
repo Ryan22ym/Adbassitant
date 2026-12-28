@@ -84,6 +84,11 @@ const DEFAULTS: AppSettings = {
   navAdvanced: true,
   // 浮动小窗的位置尺寸（v1.1.28）：空表 = 第一次打开时贴着鼠标
   miniWinBounds: {},
+  // 即时回放（v1.2.2）：默认关 —— 开启后会持续往缓存写盘，不擅自开
+  replayEnabled: false,
+  replayMinutes: 20,
+  replayCacheDir: '',
+  replaySaveDir: '',
 };
 
 /** Logcat 导出的默认根目录（产品约定，写死；见 defaultDirs 注释） */
@@ -177,6 +182,11 @@ function defaultDirs(): AppSettings {
     navAdvanced: true,
     // 浮动小窗位置（v1.1.28）：与 DEFAULTS 一致；空表每次给新实例
     miniWinBounds: {},
+    // 即时回放（v1.2.2）：缓存放 userData 下（不会被系统当临时目录清掉），保存目录跟录屏一致
+    replayEnabled: false,
+    replayMinutes: 20,
+    replayCacheDir: join(app.getPath('userData'), 'replay-cache'),
+    replaySaveDir: join(videos, 'ADB助手'),
   };
 }
 

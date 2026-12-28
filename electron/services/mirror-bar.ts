@@ -78,18 +78,21 @@ import type {
 } from '../../shared/types';
 import { QUICK_TARGET_FOREGROUND } from '../../shared/types';
 import { runQuickAction } from './quick-actions';
+import { isReplayRecording } from './replay';
 
 /** 功能栏宽度（DIP）—— 44 的按钮 + 两侧各 6 的留白 */
 const BAR_WIDTH_DIP = 56;
 /**
  * 每个功能按钮占的高度（DIP）。
- * 现在四项（v1.1.33）：重进 + 强重进（上）+ 飞行模式 + pin（下），
+ * 现在六项（v1.2.2）：重进 + 强重进（上）+ 即时回放开关 + 保存回放 + 飞行模式 + pin（下），
  * 窗口高度和竖排布局自动跟着 BAR_SLOTS 走。
  * 以后再加别的功能：只改 BAR_SLOTS，窗口高度、CSS 的 gap 都不用动
  * （`.mbar` 是 flex column + justify-center，多一个按钮就往下排一格）。
+ * ⚠️ 6 项时整条 336 DIP，投屏窗口很矮时 placeWindow 会把高度压到窗口高度-16，
+ *    超出部分被 overflow:hidden 裁掉（那些按钮就暂时点不到）—— 和原来 4 项时同一个约定。
  */
 const BAR_SLOT_DIP = 56;
-const BAR_SLOTS = 4;
+const BAR_SLOTS = 6;
 const BAR_HEIGHT_DIP = BAR_SLOT_DIP * BAR_SLOTS;
 
 /** 飞行模式状态的轮询间隔（ms）—— 用户可能在手机上手动改，按钮得跟上 */
@@ -192,6 +195,8 @@ export function getMirrorBarState(): MirrorBarState {
     model,
     serial: serial || null,
     airplane,
+    replayOn: !!getSettings().replayEnabled,
+    replayRecording: isReplayRecording(),
   };
 }
 

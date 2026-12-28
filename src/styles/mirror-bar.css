@@ -116,6 +116,42 @@
   background: rgba(230, 152, 32, 1);
 }
 
+/* 即时回放开着：红色点亮 = 正在边投边录（录制中的通用语义） */
+.mbar-btn[data-mbar-replay='1'] {
+  background: rgba(210, 62, 62, 0.95);
+  border-color: rgba(255, 170, 170, 0.55);
+  color: var(--label-on-fill);
+}
+
+.mbar-btn[data-mbar-replay='1']:hover:not(:disabled) {
+  background: rgba(226, 76, 76, 1);
+}
+
+/*
+ * 保存回放：点击即保存、功能栏没有 toast ——
+ * 跑着时图标呼吸（可能解析几秒），成功整颗绿闪、失败红闪（同重进失败的红色）。
+ */
+.mbar-btn[data-mbar-save-busy='1'] .mbar-icon {
+  animation: mbar-pulse 900ms ease-in-out infinite;
+}
+
+@keyframes mbar-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.mbar-btn[data-mbar-save-flash='ok'] {
+  background: rgba(40, 152, 94, 0.95);
+  border-color: rgba(160, 240, 195, 0.6);
+  color: var(--label-on-fill);
+}
+
+.mbar-btn[data-mbar-save-flash='fail'] {
+  border-color: rgba(255, 138, 138, 0.85);
+  color: #ffb4b4;
+}
+
 .mbar-icon {
   transition: transform 180ms ease;
 }
@@ -147,6 +183,10 @@
   }
 
   .mbar-btn[data-mbar-busy='1'] .mbar-icon {
+    animation: none;
+  }
+
+  .mbar-btn[data-mbar-save-busy='1'] .mbar-icon {
     animation: none;
   }
 }

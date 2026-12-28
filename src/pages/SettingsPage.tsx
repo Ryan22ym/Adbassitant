@@ -141,6 +141,11 @@ const FIXED_ACCENT_NOTE: Partial<Record<'genshin', string>> = {
  * ⚠️ 发版改 package.json version 时，这里同步加一条（漏加会回退到默认文案）。
  */
 const VERSION_NOTES: Record<string, string> = {
+  '1.2.2':
+    '1. 投屏功能栏新增「即时回放」：开启后边投屏边录，点保存即把最近 20 分钟存入保存目录（时长可在设置里调，最长 60 分钟）\n' +
+    '2. 投屏意外断开时自动保存最近的回放\n' +
+    '3. 设置页新增「即时回放」：可调回放时长、缓存目录与保存目录\n' +
+    '4. 保存回放后自动打开文件所在位置\n',
   '1.2.1':
     '1. 修复投屏窗口双击点亮手机屏幕失效的问题\n' +
     '2. 修复安装 AAB 时报「找不到已连接设备」的问题\n',
@@ -289,6 +294,11 @@ export default function SettingsPage() {
   const setSettings = useApp((s) => s.setSettings);
   const navigate = useNavigate();
   const [logDir, setLogDir] = useState('');
+  /**
+   * 回放时长滑块的本地值（v1.2.2）：拖动时只改它（实时跟手），
+   * 松手（onCommit）才落盘 —— 和自定义主题色的防抖是同一个理由，别每像素写一次 settings.json。
+   */
+  const [replayMin, setReplayMin] = useState(20);
 
   /*
    * 界面配置（Conf）：设置页各卡片的默认展开态，以及三张可选卡片的显隐。
@@ -304,6 +314,8 @@ export default function SettingsPage() {
   const dirsOpen = usePanelOpen('settings', 'dirs');
   const logsOpen = usePanelOpen('settings', 'logs');
   const envOpen = usePanelOpen('settings', 'env');
+  /* 即时回放（v1.2.2）：详细配置在这个模块里；开关本身在投屏功能栏上 */
+  const replayOpen = usePanelOpen('settings', 'replay');
   const autoMirrorOn = useFeature('settings', 'autoMirror');
   const envCheckOn = useFeature('settings', 'envCheck');
   const updateOn = useFeature('settings', 'update');
@@ -314,6 +326,12 @@ export default function SettingsPage() {
       if (r.ok && r.data) setLogDir(String(r.data));
     });
   }, []);
+
+  /* 设置里的回放时长回来了（首次加载 / 其他窗口改动）→ 把滑块本地值对齐 */
+  useEffect(() => {
+    const v = Number(settings?.replayMinutes);
+    if (Number.isFinite(v) && v >= 1 && v <= 60) setReplayMin(Math.round(v));
+  }, [settings?.replayMinutes]);
   const theme = useApp((s) => s.theme);
   const applyTheme = useApp((s) => s.applyTheme);
   const accent = useApp((s) => s.accent);
@@ -437,7 +455,9 @@ export default function SettingsPage() {
     changeAccent(CUSTOM_ACCENT_ID);
   };
 
-  const pickDir = async (key: 'screenshotDir' | 'recordDir' | 'pullDir') => {
+  const pickDir = async (
+    key: 'screenshotDir' | 'recordDir' | 'pullDir' | 'replayCacheDir' | 'replaySaveDir',
+  ) => {
     const dir = await call<string | null>(() => window.adbApi.pickDir(), { silent: true });
     if (dir) update({ [key]: dir });
   };
@@ -629,6 +649,39 @@ export default function SettingsPage() {
             label="文件拉取目录"
             value={settings.pullDir}
             onPick={() => pickDir('pullDir')}
+          />
+        </div>
+      </Card>
+
+      {/*
+        即时回放（v1.2.2）：开关在投屏功能栏上（投屏时才点得到），
+        这里放详细配置：回放时长（1~60 分钟，松手落盘）、缓存目录、保存目录。
+        UI 约定：不加说明性副标题/提示文案，标签自己说清楚。
+      */}
+      <Card
+        title="即时回放"
+        collapsible
+        defaultOpen={replayOpen}
+      >
+        <div className="col">
+          <Field label="回放时长（分钟）">
+            <Slider
+              value={replayMin}
+              min={1}
+              max={60}
+              onInput={setReplayMin}
+              onCommit={(v) => update({ replayMinutes: Math.max(1, Math.min(60, Math.round(v))) })}
+            />
+          </Field>
+          <DirRow
+            label="缓存目录"
+            value={settings.replayCacheDir}
+            onPick={() => pickDir('replayCacheDir')}
+          />
+          <DirRow
+            label="保存目录"
+            value={settings.replaySaveDir}
+            onPick={() => pickDir('replaySaveDir')}
           />
         </div>
       </Card>

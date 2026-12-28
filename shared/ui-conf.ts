@@ -203,6 +203,8 @@ export const DEFAULT_PANELS: PanelsConf = {
       window: false,
       /* 导航增强（v1.1.27）：它是「要不要用这个能力」的入口，默认展开让人看得见 */
       navAdvanced: true,
+      /* 即时回放（v1.2.2）：详细配置模块，默认展开 */
+      replay: true,
     },
   },
 };

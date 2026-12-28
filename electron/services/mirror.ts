@@ -17,6 +17,7 @@ import { startWakeWatch, stopWakeWatch } from './wake-window';
 import { attachMirrorBar, detachMirrorBar } from './mirror-bar';
 import { showMirrorSplash, hideMirrorSplash } from './mirror-splash';
 import { firstFramePainted, latestFps, textureReady } from './mirror-signal';
+import { beginReplayRecording, endReplayRecording } from './replay';
 
 /**
  * 「这次投屏算成功了」的判定延时。
@@ -47,7 +48,18 @@ let current: {
   serial: string;
   startedAt: number;
   options: MirrorOptions;
+  /**
+   * true = 这次退出是我们主动请求的（用户停止 / 切换即时回放重启 / 更新前停止）。
+   * 意外中断（设备断开 exit 2、崩溃）时保持 false，由 replay 服务决定是否自动保存回放。
+   */
+  expectedExit: boolean;
 } | null = null;
+
+/**
+ * 正在做「开关即时回放 → 重启投屏」。
+ * 重启中途会先停后起，这段不推 running:false，避免主界面/功能栏闪一下「未投屏」。
+ */
+let restarting = false;
 
 type StatusSink = (s: MirrorStatus) => void;
 let statusSink: StatusSink | null = null;
@@ -125,10 +137,20 @@ export async function startMirror(options: MirrorOptions): Promise<MirrorStatus>
   if (options.alwaysOnTop) args.push('--always-on-top');
 
   // 录制
+  // 即时回放（v1.2.2）：开关开着时挂 mkv 缓存录制（边投边写缓存目录，异常中断不坏档）。
+  // 显式传了 recordPath 的调用方优先，两者不并存（scrcpy 只接受一个 --record）。
+  let replayRecording = false;
   if (options.recordPath) {
     ensureDir(join(options.recordPath, '..'));
     args.push('--record', options.recordPath);
     args.push('--record-format', 'mp4');
+  } else {
+    const replayPath = beginReplayRecording(serial);
+    if (replayPath) {
+      replayRecording = true;
+      args.push('--record', replayPath);
+      args.push('--record-format', 'mkv');
+    }
   }
 
   log('info', '投屏', `启动投屏（最大 ${maxSize}px / ${options.bitRateMbps ?? 8}Mbps / ${options.maxFps ?? 60}fps）`);
@@ -152,6 +174,7 @@ export async function startMirror(options: MirrorOptions): Promise<MirrorStatus>
     serial,
     startedAt: Date.now(),
     options: { ...options, serial },
+    expectedExit: false,
   };
   current = handle;
 
@@ -328,13 +351,21 @@ export async function startMirror(options: MirrorOptions): Promise<MirrorStatus>
     detachMirrorBar(true);
     if (current === handle) {
       current = null;
-      emitStatus();
+      // 切换即时回放触发的重启不做中途广播（新实例起来后会统一推一次）
+      if (!restarting) emitStatus();
     }
   };
 
   child.on('error', (err) => {
     log('error', '投屏', `启动失败：${err.message}`);
+    const expected = handle.expectedExit;
     clearIfCurrent();
+    // 进程根本没起来 / 出错：缓存里不会有可用内容，按正常收尾丢弃
+    if (replayRecording) {
+      void endReplayRecording(expected, 0).catch((e) => {
+        log('warn', '回放', `收尾失败：${(e as Error).message}`);
+      });
+    }
   });
 
   child.on('close', (code) => {
@@ -343,11 +374,45 @@ export async function startMirror(options: MirrorOptions): Promise<MirrorStatus>
     } else {
       log('warn', '投屏', `投屏进程退出（exit ${code}）`);
     }
+    const expected = handle.expectedExit;
     clearIfCurrent();
+    /*
+     * 即时回放收尾（v1.2.2）：
+     *   主动停止（expected）→ 丢弃缓存；
+     *   意外中断（exit 2 = 设备断开 / 非 0 崩溃）→ 把最近 N 分钟自动写进正式保存目录。
+     */
+    if (replayRecording) {
+      void endReplayRecording(expected, code).catch((e) => {
+        log('warn', '回放', `收尾失败：${(e as Error).message}`);
+      });
+    }
   });
 
   emitStatus();
   return getMirrorStatus();
+}
+
+/**
+ * 重启当前投屏（即时回放开关切换时用，v1.2.2）。
+ *
+ * 为什么必须重启：scrcpy 的 `--record` 只能在启动参数里给，运行中没法给它加/摘录制。
+ * 重启 = 主动停止（丢弃旧缓存）+ 用同一份选项重新拉起；窗口会重新走一遍首帧流程，
+ * 观感是黑 1~2 秒。pin 状态按既有约定不跨实例（位置尺寸会按记录还原）。
+ */
+export async function restartMirror(): Promise<MirrorStatus> {
+  if (!current) throw new Error('当前没有运行中的投屏');
+  const options = { ...current.options };
+  restarting = true;
+  try {
+    await stopMirror();
+    const st = await startMirror(options);
+    restarting = false;
+    return st;
+  } catch (e) {
+    restarting = false;
+    emitStatus();
+    throw e;
+  }
 }
 
 /**
@@ -360,6 +425,8 @@ export async function stopMirror(): Promise<void> {
   }
   const { child, serial } = current;
   const handle = current;
+  // 标记为主动退出：意外中断判定（replay）靠它区分，否则杀进程的非 0 退出码会被误当成崩溃
+  handle.expectedExit = true;
   log('info', '投屏', '正在停止投屏…');
 
   // 先拆鼠标钩子：窗口马上要没了，多留一秒就会在残留窗口上误触发
@@ -400,7 +467,7 @@ export async function stopMirror(): Promise<void> {
 
   if (current === handle) current = null;
   log('success', '投屏', '投屏已停止');
-  emitStatus();
+  if (!restarting) emitStatus();
 }
 
 /**
